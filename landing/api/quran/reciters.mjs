@@ -1,24 +1,20 @@
-import { qf } from '../../lib/qf-client.mjs';
+import { qf } from "../../lib/qf-client.mjs";
 
-export default {
-  async fetch(request) {
-    if (request.method !== 'GET') {
-      return Response.json({ error: 'Method not allowed' }, { status: 405 });
-    }
+export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "public, s-maxage=3600");
 
-    try {
-      const reciters =
-        await qf.content.v4.resources.chapterReciters.list();
-
-      return Response.json(reciters, {
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Cache-Control': 'public, s-maxage=3600'
-        }
-      });
-    } catch (error) {
-      console.error('Qari list error:', error.message);
-      return Response.json({ error: 'Could not load Qaris' }, { status: 502 });
-    }
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
   }
-};
+
+  try {
+    const reciters = await qf.content.v4.resources.chapterReciters.list();
+
+    return res.status(200).json(reciters);
+  } catch (error) {
+    console.error("Qari list error:", error);
+    return res.status(502).json({ error: "Could not load Qaris" });
+  }
+}
