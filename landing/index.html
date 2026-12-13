@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mdluex IPTV — your IPTV on the big screen</title>
-  <meta name="description" content="A free IPTV player for Samsung, LG, Android TV, Fire TV and Windows: live TV, movies and series from your own subscription, plus the Quran and YouTube. Install it in a few steps.">
+  <title>Mdluex IPTV, a free player for your own subscription</title>
+  <meta name="description" content="Mdluex IPTV is a free media player for Fire TV, Android TV, Google TV, Samsung, LG, Android phones and Windows 10 and 11. It comes with no channels.">
   <meta name="theme-color" content="#d11515">
   <link rel="canonical" href="https://iptv.mdluex.com/">
   <!-- link previews (Facebook, WhatsApp, Telegram, LinkedIn, X/Twitter, Discord…) -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mdluex IPTV">
   <meta property="og:url" content="https://iptv.mdluex.com/">
-  <meta property="og:title" content="Mdluex IPTV — your IPTV on the big screen">
+  <meta property="og:title" content="Mdluex IPTV, a free player for your own subscription">
   <meta property="og:description" content="A free IPTV player for Samsung, LG, Android TV, Fire TV and Windows: live TV, movies, series, the Quran and YouTube.">
   <meta property="og:image" content="https://iptv.mdluex.com/img/share.jpg?v=2">
   <meta property="og:image:secure_url" content="https://iptv.mdluex.com/img/share.jpg?v=2">
@@ -22,7 +22,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ar_AR">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Mdluex IPTV — your IPTV on the big screen">
+  <meta name="twitter:title" content="Mdluex IPTV, a free player for your own subscription">
   <meta name="twitter:description" content="A free IPTV player for Samsung, LG, Android TV, Fire TV and Windows: live TV, movies, series, the Quran and YouTube.">
   <meta name="twitter:image" content="https://iptv.mdluex.com/img/share.jpg?v=2">
   <meta name="twitter:image:alt" content="Mdluex IPTV on a TV: the home screen with movies">
@@ -31,6 +31,43 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <!-- what the app is, for search engines and AI answers. softwareVersion: bump it with each release -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://iptv.mdluex.com/#org",
+        "name": "Mdluex",
+        "url": "https://www.mdluex.com",
+        "email": "hello@mdluex.com"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://iptv.mdluex.com/#app",
+        "name": "Mdluex IPTV",
+        "url": "https://iptv.mdluex.com/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows 10, Windows 11, Android, Android TV, Fire OS, Tizen, webOS",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "downloadUrl": "https://github.com/mdluex/mdluex-iptv/releases",
+        "installUrl": "https://iptv.mdluex.com/",
+        "softwareVersion": "1.6.10",
+        "author": { "@id": "https://iptv.mdluex.com/#org" },
+        "license": "https://github.com/mdluex/mdluex-iptv/blob/main/LICENSE",
+        "description": "Mdluex IPTV is a free media player for the IPTV subscription you already have. It runs on Fire TV, Android TV, Google TV, Samsung, LG, Android phones and Windows 10 and 11. It does not provide channels. Official install is this site or GitHub, including Downloader code 2805086. It is not Delux IPTV, and there is no official Google Play listing."
+      },
+      {
+        "@type": "WebSite",
+        "name": "Mdluex IPTV",
+        "url": "https://iptv.mdluex.com/",
+        "publisher": { "@id": "https://iptv.mdluex.com/#org" }
+      }
+    ]
+  }
+  </script>
   <script>
     /* language, theme and TV before the page draws (no flash): saved choice, else the browser's language; light by default */
     (function () {
@@ -39,6 +76,7 @@
       if (!lang) lang = /^ar/i.test(navigator.language || '') ? 'ar' : 'en';
       d.lang = lang; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
       d.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+      d.className += ' js';   // the picture steps run: the written steps below them step aside (style.css)
       // a TV's own browser: support shows QR codes to scan with a phone
       if (/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|Viera|AFT[A-Z]|Android TV|GoogleTV|CrKey|AppleTV/i.test(navigator.userAgent || '')) d.className += ' tv';
     })();
@@ -75,8 +113,8 @@
     <!-- hero: the product on a TV, one action -->
     <section class="wrap hero">
       <div class="hero-text">
-        <h1><span data-t="hero.t1">Your IPTV.</span><br><em data-t="hero.t2">On the big screen.</em></h1>
-        <p class="lead" data-t="hero.p">Live TV, movies and series from the subscription you already have — plus the Quran with recitation and your YouTube channels. Free, no ads, nothing to sign up for.</p>
+        <h1><span data-t="hero.h1">Mdluex IPTV is a free player for the IPTV subscription</span> <em data-t="hero.h2">you already have</em></h1>
+        <p class="lead" data-t="hero.lead">Mdluex IPTV is a free media player for Fire TV, Android TV, Google TV, Samsung, LG, Android phones and Windows 10 and 11. It does not come with channels; you sign in with the server, username and password (or M3U list) your provider already gave you, and you install it from this page or from GitHub, not from a random listing in Google Play.</p>
         <div class="actions">
           <a class="btn primary" href="#install" data-t="hero.cta">Choose your device</a>
           <a class="text-link" href="#download" data-t="nav.download">Download</a>
@@ -89,7 +127,7 @@
       <figure class="hero-tv">
         <div class="tv-bezel"><img src="img/shots/home.jpg" alt="The Mdluex IPTV home screen on a TV: a featured title, Continue watching and rows of channels, movies and series" width="1600" height="900" data-t-alt="hero.alt"></div>
         <div class="tv-neck"></div><div class="tv-foot"></div>
-        <figcaption data-t="hero.cap">The home screen, photographed on a Samsung TV.</figcaption>
+        <figcaption data-t="hero.cap">The home screen, a screenshot from a Samsung TV.</figcaption>
       </figure>
     </section>
 
@@ -99,6 +137,16 @@
         <h2 id="honestT" data-t="honest.t">Only a player</h2>
         <p data-t="honest.p">Mdluex IPTV comes with no channels, movies or series, and does not provide hacked, pirated or any illegal content. You sign in with an IPTV subscription you already have the right to watch. Any misuse is not the responsibility of the app or its author.</p>
       </div>
+      <!-- what it is and what it is not, in plain words (also read by search engines and AI answers) -->
+      <ul class="facts" aria-label="What Mdluex IPTV is">
+        <li><strong data-t="fact.free.t">Free.</strong> <span data-t="fact.free.p">No ads in the app, nothing to pay, no paid plan. It is not a paid subscription, and it is not Delux or Deluxe IPTV.</span></li>
+        <li><strong data-t="fact.player.t">Only a player.</strong> <span data-t="fact.player.p">It does not provide, host, sell or include channels, movies, series or playlists. You add the login your provider already gave you.</span></li>
+        <li><strong data-t="fact.where.t">Runs on</strong> <span data-t="fact.where.p">Amazon Fire TV, Android TV and Google TV, Samsung (2018 and newer), LG webOS TVs (2017 to the latest models, and possibly some older sets), Android phones and tablets, and Windows 10 and 11.</span></li>
+        <li><strong data-t="fact.official.t">Official places.</strong> <span data-t="fact.official.p">This site, iptv.mdluex.com, and the releases at</span> <a href="https://github.com/mdluex/mdluex-iptv/releases" dir="ltr">github.com/mdluex/mdluex-iptv</a>. <span data-t="fact.official.p2">The code is public on GitHub and licensed for personal use.</span></li>
+        <li><strong data-t="fact.play.t">No official Google Play listing.</strong> <span data-t="fact.play.p">A similarly named Play app, such as com.iptv.player.stream, is not this player. On Fire TV and Android TV use the Downloader code 2805086 or the APK from GitHub.</span></li>
+        <li><strong data-t="fact.add.t">Add your subscription:</strong> <span data-t="fact.add.p">choose Add IPTV playlist and type a name, the server address, username and password, or scan the QR code to type them (or paste an M3U link) on your phone. You can add more than one.</span></li>
+      </ul>
+      <p class="more-links"><a href="faq/" data-t="more.faq">Questions and answers</a> <a href="samsung-lg/" data-t="more.sl">Samsung and LG TVs</a> <a href="vs-tivimate/" data-t="more.vs">Mdluex IPTV vs TiviMate</a> <a href="tivimate-alternative/" data-t="more.alt">A free TiviMate alternative</a></p>
     </section>
 
     <!-- install: devices like a programme guide; the chosen one's steps underneath -->
@@ -112,6 +160,96 @@
         <div class="steps-panel" role="tabpanel" id="stepsPanel" aria-live="polite">
           <h3 id="stepsT"></h3>
           <ol class="steps" id="steps"></ol>
+        </div>
+        <!-- The same steps in plain text, for every device at once: what shows when the picture steps can't load
+             (no JavaScript), and what search engines and AI answers read. Hidden when the picture steps run. -->
+        <div class="written" id="written">
+          <p>Which device do you have? <a href="#install-firetv">Fire TV</a>, <a href="#install-androidtv">Android TV and Google TV</a>, <a href="#install-samsung">Samsung</a>, <a href="#install-lg">LG</a>, <a href="#install-phone">Android phone</a>, <a href="#install-windows">Windows</a>.</p>
+
+          <section id="install-firetv">
+            <h3>Install on Amazon Fire TV</h3>
+            <p>Fire TV Stick, Fire TV Cube and Fire TV smart TVs. About 5 minutes.</p>
+            <ol>
+              <li>On the Fire TV, search for Downloader in the app store and install it (it is free).</li>
+              <li>Go to Settings, My Fire TV, Developer options, Install unknown apps, and turn it on for Downloader. If you don't see Developer options, open Settings, My Fire TV, About, click your device's name 7 times, then go back.</li>
+              <li>Open Downloader, type the code <code>2805086</code> and press Go (or type the address <code>mdluex.github.io/mdluex-iptv/apk</code>).</li>
+              <li>The newest version downloads by itself. Choose Install, then Open.</li>
+              <li>Later you will find it under Your Apps and Channels. Then add your subscription.</li>
+            </ol>
+            <p>Downloader code: <code>2805086</code>. Some of the newest Fire TV devices run Vega OS instead of Fire OS; those can't install apps from outside Amazon's store, so Mdluex IPTV won't work on them.</p>
+          </section>
+
+          <section id="install-androidtv">
+            <h3>Install on Android TV and Google TV</h3>
+            <p>Chromecast with Google TV, Nvidia Shield, Mi Box, and Sony, TCL or Hisense TVs. About 5 minutes.</p>
+            <ol>
+              <li>On the TV, install a free app that can download files, such as Downloader from the Google Play Store.</li>
+              <li>Open it, type the code <code>2805086</code> and press Go (or go to <code>mdluex.github.io/mdluex-iptv/apk</code>).</li>
+              <li>When Android asks, allow it to install unknown apps, then choose Install.</li>
+              <li>Open Mdluex IPTV from your apps and add your subscription.</li>
+            </ol>
+            <p>You can also download the file ending in <code>-android.apk</code> from the <a href="https://github.com/mdluex/mdluex-iptv/releases/latest">latest release</a> on a computer, copy it to a USB stick and open it on the TV with a file manager.</p>
+          </section>
+
+          <section id="install-samsung">
+            <h3>Install on Samsung (2018 and newer)</h3>
+            <p>Samsung TVs only accept apps from outside their store when the app is made for your TV. The free tool Apps2Samsung does that for you. Mdluex IPTV is in the Apps2Samsung catalog; it is not in the official Samsung Apps store.</p>
+            <ol>
+              <li>On the TV, open Apps and press 1 2 3 4 5 on the remote (or the on-screen number pad). A Developer Mode window opens.</li>
+              <li>Switch it On, and in Host PC IP type the address of the phone or computer you will use next. Turn the TV off and on again.</li>
+              <li>On a phone or computer on the same Wi-Fi, download <a href="https://github.com/Apps2Samsung/Apps2Samsung/releases/latest">Apps2Samsung</a> (Windows, Mac, Linux, Android or iPhone).</li>
+              <li>Open Apps2Samsung and find Mdluex IPTV in its app list (under Media servers and players, or use search).</li>
+              <li>Install it. The first time, it asks you to sign in with a free Samsung account; Samsung requires this to make the app work on your TV.</li>
+              <li>Open Mdluex IPTV on the TV and add your subscription.</li>
+            </ol>
+            <p>Prefer a Windows computer? After step 2, download the file ending in <code>.zip</code> from the <a href="https://github.com/mdluex/mdluex-iptv/releases/latest">latest release</a>, unzip it and double-click <code>Install-MdluexIPTV.cmd</code>. It finds your TV, asks you to sign in with your Samsung account once, and installs the app.</p>
+          </section>
+
+          <section id="install-lg">
+            <h3>Install on LG (webOS, 2017 and newer)</h3>
+            <p>LG only allows apps from outside its store through its own Developer Mode app and the free community store Homebrew Channel. Mdluex IPTV is not in the official LG Content Store. You need a computer on the same Wi-Fi for about 10 minutes, once. It works on LG webOS TVs from 2017 (webOS 3.5) to the latest models, and possibly some older sets.</p>
+            <ol>
+              <li>On a phone or computer, create a free LG Developer account at <a href="https://webostv.developer.lge.com">webostv.developer.lge.com</a>.</li>
+              <li>On the TV, install Developer Mode from the LG Content Store, sign in with that account and turn Dev Mode Status on. The TV restarts.</li>
+              <li>Open Developer Mode again, turn Key Server on, and write down the TV's IP address and the 6-character passphrase.</li>
+              <li>On the computer, install <a href="https://github.com/webosbrew/dev-manager-desktop/releases/latest">webOS Dev Manager</a>, choose Add device, type the IP address and passphrase, then install Homebrew Channel from its Apps list.</li>
+              <li>On the TV, open Homebrew Channel, Settings, and turn on webosbrew.org Non-free software (Mdluex IPTV is in that list).</li>
+              <li>Find Mdluex IPTV in the app list and choose Install. New versions show up there by themselves.</li>
+            </ol>
+            <p>Other ways: the one-click LG installer for a Windows 10 or 11 PC (<code>Install-MdluexIPTV-LG.cmd</code> in the file ending in <code>-lg-installer.zip</code>), or install the file ending in <code>-lg-webos.ipk</code> with webOS Dev Manager. Developer Mode lasts a limited time: open Developer Mode and press Extend before it runs out.</p>
+          </section>
+
+          <section id="install-phone">
+            <h3>Install on an Android phone or tablet</h3>
+            <p>The same app with a layout made for the phone screen and touch controls.</p>
+            <ol>
+              <li>On the phone, open <code>mdluex.github.io/mdluex-iptv/apk</code> in the browser, or download the file ending in <code>-android.apk</code> from the <a href="https://github.com/mdluex/mdluex-iptv/releases/latest">latest release</a>.</li>
+              <li>Open the downloaded file. When Android asks, allow the browser to install unknown apps.</li>
+              <li>Choose Install, then Open, and add your subscription.</li>
+            </ol>
+          </section>
+
+          <section id="install-windows">
+            <h3>Install on a Windows PC (Windows 10 and 11)</h3>
+            <p>The same app on your computer, with mouse controls. It plays TS, MKV, HEVC and AC3 streams through the FFmpeg that comes with it.</p>
+            <ol>
+              <li>Download the file ending in <code>-windows.zip</code> from the <a href="https://github.com/mdluex/mdluex-iptv/releases/latest">latest release</a>.</li>
+              <li>Right-click it, choose Extract All, and keep the folder somewhere, for example Documents.</li>
+              <li>Open <code>MdluexIPTV.exe</code>. The first time, Windows may say it protected your PC because the app is new: click More info, then Run anyway. Keep <code>ffmpeg.exe</code> in the same folder.</li>
+              <li>Add your playlist. It opens in full screen: Esc leaves full screen, F11 or a double click switches it.</li>
+            </ol>
+            <p>Needs Windows 10 or 11 with the Microsoft Edge WebView2 Runtime (part of Windows 11 and updated Windows 10).</p>
+          </section>
+
+          <section id="install-subscription">
+            <h3>Add your subscription</h3>
+            <ol>
+              <li>Open Mdluex IPTV and choose Add IPTV playlist.</li>
+              <li>Type a name (anything you like), the server address (for example <code>http://example.com:8080</code>), and the username and password your IPTV provider gave you (an Xtream Codes login).</li>
+              <li>Save. Your channels, movies and series load, and your subscription's expiry date shows at the top.</li>
+            </ol>
+            <p>Easier: the Add playlist window also shows a QR code. Scan it with your phone, type the login there (or paste your M3U link) and press Send. You can add more than one subscription and switch between them in Settings.</p>
+          </section>
         </div>
       </div>
     </section>
@@ -206,8 +344,9 @@
   <footer class="footer">
     <div class="wrap footer-in">
       <span>Mdluex IPTV · <a href="https://www.youtube.com/@Mdlu3x" title="Mdluex Industries on YouTube">Mdluex Industries</a></span>
-      <span class="footer-links"><a href="mailto:hello@mdluex.com">hello@mdluex.com</a><a href="https://www.mdluex.com">www.mdluex.com</a><a href="https://github.com/mdluex/mdluex-iptv">GitHub</a></span>
+      <span class="footer-links"><a href="faq/">FAQ</a><a href="samsung-lg/">Samsung and LG</a><a href="vs-tivimate/">vs TiviMate</a><a href="https://github.com/mdluex/mdluex-iptv/releases">GitHub releases</a><a href="mailto:hello@mdluex.com">hello@mdluex.com</a><a href="https://www.mdluex.com">www.mdluex.com</a></span>
     </div>
+    <div class="wrap footer-in footer-note"><span>Mdluex IPTV is only a player: it comes with no channels, and you sign in with a subscription you have the right to use. Free, public on GitHub, licensed for personal use.</span></div>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

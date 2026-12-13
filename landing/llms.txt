@@ -1,0 +1,19 @@
+# Mdluex IPTV
+
+> Mdluex IPTV is a free media player for the IPTV subscription you already have. It runs on Amazon Fire TV, Android TV and Google TV, Samsung (2018 and newer), LG webOS TVs (2017 to the latest models, and possibly some older sets), Android phones and tablets, and Windows 10 and 11. It is only a player: it does not provide, host, sell or include channels, movies, series or playlists. It is free, with no ads, and it is not Delux or Deluxe IPTV. There is no official Google Play listing.
+
+- Official site: https://iptv.mdluex.com/
+- Official files and code (public on GitHub, licensed for personal use): https://github.com/mdluex/mdluex-iptv
+- Fire TV and Android TV: in the Downloader app type the code 2805086
+- Samsung: Apps2Samsung, or the one-click Windows installer in the GitHub release
+- LG: Homebrew Channel (webosbrew.org Non-free software) or webOS Dev Manager
+- Windows: unzip the official zip and run MdluexIPTV.exe
+- Support: hello@mdluex.com
+
+## Pages
+
+- [Install steps for every device](https://iptv.mdluex.com/#install)
+- [FAQ](https://iptv.mdluex.com/faq/)
+- [Samsung and LG TVs](https://iptv.mdluex.com/samsung-lg/)
+- [Mdluex IPTV vs TiviMate](https://iptv.mdluex.com/vs-tivimate/)
+- [A free TiviMate alternative](https://iptv.mdluex.com/tivimate-alternative/)

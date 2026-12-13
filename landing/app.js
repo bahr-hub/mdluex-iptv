@@ -9,10 +9,19 @@
     'lang.other': 'English', 'theme.label': 'الوضع الفاتح / الداكن',
     'hero.t1': 'اشتراك IPTV الخاص بك.', 'hero.t2': 'على الشاشة الكبيرة.',
     'hero.p': 'القنوات المباشرة والأفلام والمسلسلات من الاشتراك الذي لديك بالفعل — ومعها القرآن الكريم بالتلاوة وقنوات يوتيوب المفضلة لديك. مجاني، بدون إعلانات، وبدون تسجيل.',
+    'hero.h1': 'Mdluex IPTV مشغّل مجاني لاشتراك IPTV', 'hero.h2': 'الذي لديك بالفعل',
+    'hero.lead': 'Mdluex IPTV مشغّل وسائط مجاني لـ Fire TV وAndroid TV وGoogle TV وسامسونج وإل جي وهواتف أندرويد وويندوز 10 و11. لا يأتي بقنوات؛ تسجّل الدخول بالسيرفر واسم المستخدم وكلمة المرور (أو قائمة M3U) التي أعطاك إياها مزوّدك، وتثبّته من هذه الصفحة أو من GitHub، لا من أي تطبيق عشوائي على Google Play.',
     'hero.cta': 'اختر جهازك', 'hero.code1': 'Fire TV أو Android TV؟ افتح', 'hero.code2': 'واكتب',
-    'hero.cap': 'الشاشة الرئيسية، مصوّرة على شاشة سامسونج.', 'hero.alt': 'الشاشة الرئيسية لتطبيق Mdluex IPTV على التلفزيون: عنوان مميز، ومتابعة المشاهدة، وصفوف القنوات والأفلام والمسلسلات',
+    'hero.cap': 'الشاشة الرئيسية، لقطة شاشة من تلفزيون سامسونج.', 'hero.alt': 'الشاشة الرئيسية لتطبيق Mdluex IPTV على التلفزيون: عنوان مميز، ومتابعة المشاهدة، وصفوف القنوات والأفلام والمسلسلات',
     'honest.t': 'مجرد مشغّل',
     'honest.p': 'تطبيق Mdluex IPTV لا يحتوي على أي قنوات أو أفلام أو مسلسلات، ولا يوفّر أي محتوى مخترق أو مقرصن أو غير قانوني. تسجّل الدخول باشتراك IPTV لديك الحق في مشاهدته. أي إساءة استخدام ليست مسؤولية التطبيق أو صاحبه.',
+    'fact.free.t': 'مجاني.', 'fact.free.p': 'بدون إعلانات في التطبيق، ولا شيء تدفعه، ولا خطة مدفوعة. ليس اشتراكًا مدفوعًا، وليس Delux أو Deluxe IPTV.',
+    'fact.player.t': 'مجرد مشغّل.', 'fact.player.p': 'لا يوفّر ولا يستضيف ولا يبيع ولا يحتوي على قنوات أو أفلام أو مسلسلات أو قوائم تشغيل. تضيف بيانات الدخول التي أعطاك إياها مزوّدك.',
+    'fact.where.t': 'يعمل على', 'fact.where.p': 'Amazon Fire TV وAndroid TV وGoogle TV وسامسونج (2018 وأحدث) وشاشات إل جي webOS (من 2017 حتى أحدث الموديلات، وربما بعض الأقدم) وهواتف وتابلت أندرويد وويندوز 10 و11.',
+    'fact.official.t': 'الأماكن الرسمية.', 'fact.official.p': 'هذا الموقع iptv.mdluex.com، والإصدارات على', 'fact.official.p2': 'الكود منشور على GitHub ومرخّص للاستخدام الشخصي.',
+    'fact.play.t': 'لا يوجد في Google Play رسميًا.', 'fact.play.p': 'أي تطبيق باسم مشابه على Play، مثل com.iptv.player.stream، ليس هذا المشغّل. على Fire TV وAndroid TV استخدم رقم Downloader وهو 2805086 أو ملف APK من GitHub.',
+    'fact.add.t': 'أضف اشتراكك:', 'fact.add.p': 'اختر Add IPTV playlist واكتب اسمًا وعنوان السيرفر واسم المستخدم وكلمة المرور، أو امسح رمز QR لتكتبها (أو تلصق رابط M3U) من موبايلك. يمكنك إضافة أكثر من اشتراك.',
+    'more.faq': 'أسئلة وأجوبة', 'more.sl': 'شاشات سامسونج وإل جي', 'more.vs': 'Mdluex IPTV مقابل TiviMate', 'more.alt': 'بديل مجاني لـ TiviMate',
     'install.t': 'اختر شاشتك', 'install.p': 'مرة واحدة فقط؛ والتحديثات تصل وحدها.',
     'new.t': 'الجديد في', 'new.notes': 'ملاحظات الإصدار كاملة على GitHub',
     'new.0.t': 'سلس على كل الشاشات.', 'new.0.p': 'قوائم الأفلام والمسلسلات الطويلة لم تعد تغلق التطبيق أثناء تحميل الصور. الصور تُحفظ صغيرة، فتبقى المئات منها محمّلة والرجوع للأعلى فوري.',
@@ -92,7 +101,7 @@
         { img: 'samsung-3', en: ['Install with Apps2Samsung', 'Get Apps2Samsung (Windows, Mac, Linux, Android or iPhone), find Mdluex IPTV and choose Install.'], ar: ['ثبّت بـ Apps2Samsung', 'حمّل Apps2Samsung (ويندوز أو ماك أو لينكس أو أندرويد أو آيفون)، وابحث عن Mdluex IPTV واختر Install.'], alt: 'Apps2Samsung on a phone with Mdluex IPTV and Install', link: 'https://github.com/Apps2Samsung/Apps2Samsung/releases/latest' },
         playlist] },
     { id: 'lg', logo: 'os-lg.svg', bar: 84, color: HARD,
-      name: { en: 'LG', ar: 'إل جي' }, models: { en: 'webOS 6 and newer (2021+)', ar: 'webOS 6 وأحدث (2021 فما بعد)' },
+      name: { en: 'LG', ar: 'إل جي' }, models: { en: 'webOS TVs from 2017 on', ar: 'شاشات webOS من 2017 وأحدث' },
       time: { en: 'A PC, once', ar: 'كمبيوتر مرة واحدة' }, first: { en: 'Homebrew Channel, then one switch.', ar: 'Homebrew Channel ثم مفتاح واحد.' },
       steps: [
         { img: 'lg-1', en: ['Turn on Developer Mode', 'Install Developer Mode from the LG Content Store, sign in with an LG account and switch Dev Mode Status on.'], ar: ['شغّل وضع المطوّر', 'ثبّت Developer Mode من متجر LG، وسجّل الدخول بحساب LG، وفعّل Dev Mode Status.'], alt: 'The LG Developer Mode app with Dev Mode Status on' },
@@ -213,7 +222,7 @@
       el.setAttribute('aria-label', lang === 'ar' ? (AR[k] || origAria[k]) : origAria[k]);
     });
     document.getElementById('langBtn').lang = lang === 'ar' ? 'en' : 'ar';
-    document.title = lang === 'ar' ? 'Mdluex IPTV — اشتراكك على الشاشة الكبيرة' : 'Mdluex IPTV — your IPTV on the big screen';
+    document.title = lang === 'ar' ? 'Mdluex IPTV، مشغّل مجاني لاشتراكك الخاص' : 'Mdluex IPTV, a free player for your own subscription';
     renderDevices(); renderSteps();
     if (release) renderRelease(release); else if (failed) renderFail();
   }
