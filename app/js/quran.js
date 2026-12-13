@@ -2,7 +2,20 @@
    exactly as printed) that plays a recitation and highlights the verse and the word being recited, in real time.
    Text, page layout, recitations and word timings come from the free Quran.com API. */
 var Quran = (function () {
-  var API = 'https://api.quran.com/api/v4';
+  /*var API = 'https://api.quran.com/api/v4';*/
+  var chapterRecitersCache = null;
+
+function chapterReciters() {
+  if (chapterRecitersCache) {
+    return Promise.resolve(chapterRecitersCache);
+  }
+
+  return getJSON(API + '/resources/chapter_reciters?language=ar')
+    .then(function (data) {
+      chapterRecitersCache = data.reciters || [];
+      return chapterRecitersCache;
+    });
+}
   /* reciters with word-by-word timings on Quran.com (each word lights up). k: the name and style used to spot the
      same recording on mp3quran.net (m = murattal, j = mujawwad, t = teacher; others have no twin there) */
   var RECITERS = [
