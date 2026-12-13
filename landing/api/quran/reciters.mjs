@@ -17,4 +17,4 @@ export default async function handler(req, res) {
     console.error("Qari list error:", error);
     return res.status(502).json({ error: "Could not load Qaris" });
   }
-}
+};
