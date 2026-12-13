@@ -27,7 +27,7 @@ dist/
 server/target/
 mdluex-data/
 *.db
-
+node_modules/
 server/target-dist/
 
 # Android / webOS builds and signing (keys stay outside the repo)
