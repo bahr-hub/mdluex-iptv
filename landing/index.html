@@ -31,6 +31,44 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <!-- what the app is, for search engines and AI answers. softwareVersion: bump it with each release -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://iptv.mdluex.com/#org",
+        "name": "Mdluex",
+        "url": "https://www.mdluex.com",
+        "email": "hello@mdluex.com"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://iptv.mdluex.com/#app",
+        "name": "Mdluex IPTV",
+        "url": "https://iptv.mdluex.com/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows 10, Windows 11, Android, Android TV, Fire OS, Tizen, webOS",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "downloadUrl": "https://github.com/mdluex/mdluex-iptv/releases",
+        "installUrl": "https://iptv.mdluex.com/",
+        "softwareVersion": "1.6.10",
+        "author": { "@id": "https://iptv.mdluex.com/#org" },
+        "codeRepository": "https://github.com/mdluex/mdluex-iptv",
+        "license": "https://github.com/mdluex/mdluex-iptv/blob/main/LICENSE",
+        "description": "Mdluex IPTV is a free media player for the IPTV subscription you already have. It runs on Fire TV, Android TV, Google TV, Samsung, LG, Android phones and Windows 10 and 11. It does not provide channels. Official install is this site or GitHub, including Downloader code 2805086. It is not Delux IPTV, and there is no official Google Play listing."
+      },
+      {
+        "@type": "WebSite",
+        "name": "Mdluex IPTV",
+        "url": "https://iptv.mdluex.com/",
+        "publisher": { "@id": "https://iptv.mdluex.com/#org" }
+      }
+    ]
+  }
+  </script>
   <script>
     /* language, theme and TV before the page draws (no flash): saved choice, else the browser's language; light by default */
     (function () {
