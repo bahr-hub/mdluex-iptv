@@ -299,6 +299,9 @@ public class MainActivity extends Activity {
         surface.setLayoutParams(lp);
     }
 
+    /* headers for the next streams (a Stalker portal's MAG user agent and MAC cookie); set by the app before each play */
+    private volatile String playHeaders = "{}";
+
     private void startPlayer(String url, long startMs, boolean live) { startPlayer(url, startMs, live, false); }
 
     /* asHls: play the address as HLS whatever its name says. Some servers answer a .ts (or .mp4/.mkv) address with
@@ -306,8 +309,16 @@ public class MainActivity extends Activity {
     private void startPlayer(String url, long startMs, boolean live, boolean asHls) {
         releasePlayer();
         final String srcUrl = url; final long srcStart = startMs; final boolean srcLive = live, srcHls = asHls;
+        String ua = "MdluexIPTV-AndroidTV/" + BuildConfigVersion.NAME;
+        java.util.Map<String, String> extra = new java.util.HashMap<>();
+        try {
+            JSONObject hs = new JSONObject(playHeaders);
+            java.util.Iterator<String> keys = hs.keys();
+            while (keys.hasNext()) { String k = keys.next(); if ("User-Agent".equalsIgnoreCase(k)) ua = hs.optString(k); else extra.put(k, hs.optString(k)); }
+        } catch (Exception ignored) {}
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent("MdluexIPTV-AndroidTV/" + BuildConfigVersion.NAME)
+                .setUserAgent(ua)
+                .setDefaultRequestProperties(extra)
                 .setAllowCrossProtocolRedirects(true) // load-balancer redirects
                 .setConnectTimeoutMs(15000).setReadTimeoutMs(30000);
         // movies sent as plain .ts / files without an index: still seekable, and the duration is known
@@ -479,6 +490,7 @@ public class MainActivity extends Activity {
 
     /** Called from the shared app's JavaScript as window.MdxNative.* */
     private class Bridge {
+        @JavascriptInterface public void setPlayHeaders(String json) { playHeaders = json == null || json.isEmpty() ? "{}" : json; }
         @JavascriptInterface public void play(String url, double startMs, boolean live) { main.post(() -> startPlayer(url, (long) startMs, live)); }
         @JavascriptInterface public void pause() { main.post(() -> { if (player != null) player.setPlayWhenReady(false); paused = true; }); }
         @JavascriptInterface public void resume() { main.post(() -> { if (player != null) player.setPlayWhenReady(true); paused = false; }); }

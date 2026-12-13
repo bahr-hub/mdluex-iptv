@@ -47,7 +47,9 @@ var Focus = (function () {
     el.classList.add('focused');
     var z = zoneOf(el);
     if (z) memory.set(z, el);
-    if (!(opts && opts.noScroll) && !el.closest('#sidebar')) {
+    var paged = el.closest('.page-scroll');
+    if (paged && !(opts && opts.noScroll)) pageTo(paged, el);
+    else if (!(opts && opts.noScroll) && !el.closest('#sidebar')) {
       try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { el.scrollIntoView(false); }
       // under a fixed banner: snap the focused row to the top of the scrolling area
       var rowsBox = el.closest('.billboard-layout > .rows'), rowEl = el.closest('.row');
@@ -57,6 +59,18 @@ var Focus = (function () {
       if (page && !rowsBox && page.querySelector('.focusable') === el) page.scrollTop = 0;
     }
     if (el._onFocus) el._onFocus(el);
+  }
+
+  /* A list page (Settings): the page stays still and the highlight moves, like the side menu. Only when the
+     highlight reaches the bottom (or top) edge does the page turn, by most of a screen, so the item lands near the
+     top (or bottom) and the next presses move the highlight again instead of the page. */
+  function pageTo(page, el) {
+    var pr = page.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!pr.height) return;
+    var k = page.offsetHeight / pr.height, edge = 30, keep = pr.height * 0.2;
+    if (page.querySelector('.focusable') === el) { page.scrollTop = 0; return; }
+    if (r.bottom > pr.bottom - edge) page.scrollTop += (r.top - pr.top - keep) * k;
+    else if (r.top < pr.top + edge) page.scrollTop -= (pr.bottom - r.bottom - keep) * k;
   }
 
   function pick(c, list, dir) {

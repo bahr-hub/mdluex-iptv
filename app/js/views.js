@@ -64,6 +64,7 @@
     }
     if (showsCaption) c.appendChild(h('div', { class: 'cap', dir: 'auto' }, [o.title || '', o.sub ? h('small', { text: o.sub }) : null]));
     if (o.badge) c.appendChild(h('div', { class: 'badge', text: o.badge }));
+    if (o.rating) c.appendChild(h('div', { class: 'rate' }, [h('i', { text: '★' }), ' ' + o.rating]));
     if (o.fav) c.appendChild(h('div', { class: 'fav', text: '♥' }));
     if (o.progress != null) c.appendChild(h('div', { class: 'prog' }, [h('i', { style: { width: Math.round(o.progress * 100) + '%' } })]));
     Focus.make(c, function () { if (o.key) App.remember(o.key); o.onSelect && o.onSelect(); }, o.onFocus);
@@ -187,13 +188,15 @@
   function channelCard(ch, list) {
     return card({ kind: 'logo-card', key: 'ch:' + ch.id, title: ch.name, img: ch.icon, onSelect: function () { PlayerUI.playLive(ch, list || [ch]); } });
   }
+  // the provider's rating (out of 10) shown on the poster itself, as 7.4; nothing when it is missing or 0
+  function cardRating(r) { r = parseFloat(r); return r > 0 && r <= 10 ? r.toFixed(1) : null; }
   function movieCard(m, follow) {
-    return card({ kind: 'poster', key: 'mv:' + m.id, title: m.name, img: m.icon, fav: Store.isFav('movie', m.id), progress: progressOf('movie:' + m.id),
+    return card({ kind: 'poster', key: 'mv:' + m.id, title: m.name, img: m.icon, rating: cardRating(m.rating), fav: Store.isFav('movie', m.id), progress: progressOf('movie:' + m.id),
       caption: true, sub: m.year ? String(m.year).slice(0, 4) : null, onSelect: function () { openMovie(m); },
       onFocus: typeof follow === 'function' ? function () { follow(function () { return heroForMovie(m); }); } : null });
   }
   function seriesCard(s, follow) {
-    return card({ kind: 'poster', key: 'sr:' + s.id, title: s.name, img: s.icon, fav: Store.isFav('series', s.id), caption: true, sub: s.year ? String(s.year).slice(0, 4) : null, onSelect: function () { openSeries(s); },
+    return card({ kind: 'poster', key: 'sr:' + s.id, title: s.name, img: s.icon, rating: cardRating(s.rating), fav: Store.isFav('series', s.id), caption: true, sub: s.year ? String(s.year).slice(0, 4) : null, onSelect: function () { openSeries(s); },
       onFocus: typeof follow === 'function' ? function () { follow(function () { return heroForSeries(s); }); } : null });
   }
   var RTL_RE = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
@@ -622,9 +625,23 @@
         clearTimeout(timer);
         timer = setTimeout(function () { pick(el); }, 350);
       });
+      // into the titles or channels beside the list (right, or left in Arabic): on the first one when this category
+      // was just opened, else back on the one left there. Before, it took whichever sat at the same height.
+      el._right = function () { return intoList(el, 'right'); };
+      el._left = function () { return intoList(el, 'left'); };
       items.push(el);
       list.appendChild(el);
     });
+    function intoList(el, dir) {
+      var g = App.view && App.view._grid;
+      if (!g || !g.isConnected || !el.classList.contains('active')) return null;
+      var gr = g.getBoundingClientRect(), lr = list.getBoundingClientRect();
+      if (dir === 'right' ? gr.left < lr.right - 4 : gr.right > lr.left + 4) return null;
+      var firstOne = g.querySelector('.focusable');
+      if (!firstOne) return null;
+      if (g._openedFor !== el._cat) { g._openedFor = el._cat; return firstOne; }
+      return Focus.restoreZone(g, firstOne);
+    }
     function pick(el) {
       items.forEach(function (i) { i.classList.toggle('active', i === el); });
       onPick(el._cat);
@@ -1701,7 +1718,7 @@
   V.settings = {
     title: 'Settings', nav: 'settings',
     render: function (main) {
-      var wrap = h('div', { class: 'scroll-y' });
+      var wrap = h('div', { class: 'scroll-y page-scroll' });
       var s = h('div', { class: 'settings', 'data-zone': 'settings' });
       wrap.appendChild(s); main.appendChild(wrap);
       var set = Store.settings(), active = Store.active();
@@ -1851,6 +1868,15 @@
           location.reload();   // every screen is drawn again in the new language and direction
         });
       }));
+      var TS = [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], tsNow = set.textSize || 'm';
+      s.appendChild(setRow('Text size', (TS.filter(function (x) { return x[0] === tsNow; })[0] || TS[1])[1], function () {
+        App.menu('Text size', TS.map(function (x) { return { label: x[1], v: x[0], checked: x[0] === tsNow }; })).then(function (it) {
+          if (!it || it.v === tsNow) return;
+          Store.setSetting('textSize', it.v);
+          App.applyTextSize();
+          redraw();
+        });
+      }, '', 'set:textsize'));
       s.appendChild(h('h2', { text: T('Support Mdluex IPTV') }));
       s.appendChild(setRow('Donate', 'Patreon · InstaPay', donate, 'on'));
       s.appendChild(setRow('Subscribe to Mdluex Industries on YouTube', '', function () { subscribe({ id: Channel.CHANNEL_ID, name: 'Mdluex Industries' }, null); }));

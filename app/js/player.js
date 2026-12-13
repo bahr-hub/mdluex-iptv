@@ -372,6 +372,8 @@ var Player = (function () {
     open: function (url, startMs, opts) {
       document.documentElement.classList.add('native-video');
       emit('buffering', true);
+      // a Stalker portal's streams often answer only a MAG box (its user agent and MAC cookie); other streams get none
+      try { if (MdxNative.setPlayHeaders) MdxNative.setPlayHeaders(JSON.stringify((opts && opts.headers) || {})); } catch (e) {}
       MdxNative.play(url, Math.floor(startMs || 0), !!(opts && opts.live));
     },
     paused: function () { try { return MdxNative.isPaused(); } catch (e) { return false; } },
@@ -612,7 +614,10 @@ var Player = (function () {
       if (api && api.needsResolve && api.needsResolve(url)) {
         if (impl) { impl.stop(); impl = null; }
         emit('buffering', true);
-        api.resolve(url).then(function (real) { if (my === resolveTok) self.open(real, opts); },
+        api.resolve(url).then(function (real) {
+          if (my !== resolveTok) return;
+          self.open(real, api.playHeaders ? Object.assign({}, opts, { headers: api.playHeaders() }) : opts);
+        },
           function (e) { if (my === resolveTok) { emit('buffering', false); emit('error', (e && e.message) || T('Could not open the stream ({0})', '')); } });
         return;
       }

@@ -5,21 +5,23 @@ var Quran = (function () {
   var API = 'https://api.quran.com/api/v4';
   /* reciters with word-by-word timings on Quran.com (each word lights up). k: the name and style used to spot the
      same recording on mp3quran.net (m = murattal, j = mujawwad, t = teacher; others have no twin there) */
+  // the great Egyptian reciters first, Al-Husary (the reference murattal recitation) first of all and the default
+  var DEFAULT_RECITER = 6;
   var RECITERS = [
-    { id: 7, ar: 'مشاري راشد العفاسي', en: 'Mishari Rashid Alafasy', k: 'مشاري راشد العفاسي|m' },
-    { id: 2, ar: 'عبد الباسط عبد الصمد (مرتل)', en: 'Abdul Basit (Murattal)', k: 'عبد الباسط عبد الصمد|m' },
-    { id: 1, ar: 'عبد الباسط عبد الصمد (مجود)', en: 'Abdul Basit (Mujawwad)', k: 'عبد الباسط عبد الصمد|j' },
     { id: 6, ar: 'محمود خليل الحصري', en: 'Mahmoud Khalil Al-Husary', k: 'محمود خليل الحصري|m' },
-    { id: 12, ar: 'محمود خليل الحصري (المعلم)', en: 'Al-Husary (Teacher)', k: 'محمود خليل الحصري|t' },
+    { id: 2, ar: 'عبد الباسط عبد الصمد (مرتل)', en: 'Abdul Basit (Murattal)', k: 'عبد الباسط عبد الصمد|m' },
     { id: 9, ar: 'محمد صديق المنشاوي', en: 'Muhammad Siddiq Al-Minshawi', k: 'محمد صديق المنشاوي|m' },
+    { id: 1, ar: 'عبد الباسط عبد الصمد (مجود)', en: 'Abdul Basit (Mujawwad)', k: 'عبد الباسط عبد الصمد|j' },
+    { id: 12, ar: 'محمود خليل الحصري (المعلم)', en: 'Al-Husary (Teacher)', k: 'محمود خليل الحصري|t' },
+    { id: 168, ar: 'محمد صديق المنشاوي (مع الأطفال)', en: 'Al-Minshawi (with children)' },
+    { id: 7, ar: 'مشاري راشد العفاسي', en: 'Mishari Rashid Alafasy', k: 'مشاري راشد العفاسي|m' },
     { id: 3, ar: 'عبد الرحمن السديس', en: 'Abdur-Rahman As-Sudais', k: 'عبد الرحمن السديس|m' },
     { id: 10, ar: 'سعود الشريم', en: 'Saud Ash-Shuraym', k: 'سعود الشريم|m' },
     { id: 4, ar: 'أبو بكر الشاطري', en: 'Abu Bakr Al-Shatri', k: 'أبو بكر الشاطري|m' },
     { id: 5, ar: 'هاني الرفاعي', en: 'Hani Ar-Rifai', k: 'هاني الرفاعي|m' },
     { id: 97, ar: 'ياسر الدوسري', en: 'Yasser Al-Dosari', k: 'ياسر الدوسري|m' },
     { id: 161, ar: 'خليفة الطنيجي', en: 'Khalifa Al-Tunaiji', k: 'خليفة الطنيجي|m' },
-    { id: 173, ar: 'مشاري راشد العفاسي (تسجيل آخر)', en: 'Mishari Alafasy (another recording)' },
-    { id: 168, ar: 'محمد صديق المنشاوي (مع الأطفال)', en: 'Al-Minshawi (with children)' }
+    { id: 173, ar: 'مشاري راشد العفاسي (تسجيل آخر)', en: 'Mishari Alafasy (another recording)' }
   ];
   /* Every other Hafs reciter on mp3quran.net (other readings are left out: the page shows the Hafs text). Whole-surah
      recordings; most come with the time of every verse, so the verse lights up (ids "m" + their timing id), the
@@ -121,7 +123,13 @@ var Quran = (function () {
   /* syncMs: the highlight waits this long behind the audio clock. A TV plays sound a little after the page says
      it does (the audio path adds delay), so without it the lit word runs ahead of the voice. */
   var DEFAULT_SYNC = typeof Platform !== 'undefined' && Platform.name !== 'browser' && Platform.name !== 'pc' ? 300 : 100;
-  function prefs() { return Object.assign({ reciter: 7, qsize: 64, autoNext: true, repeat: false, last: null, syncMs: DEFAULT_SYNC }, Store.settings().quran || {}); }
+  /* (the reciter saved before 1.6.11 was only the old default, Alafasy, unless the viewer picked one: those who never
+     picked get the new default; a reciter picked from the list is kept, marked by reciterSet) */
+  function prefs() {
+    var p = Object.assign({ reciter: DEFAULT_RECITER, qsize: 64, autoNext: true, repeat: false, last: null, syncMs: DEFAULT_SYNC }, Store.settings().quran || {});
+    if (!p.reciterSet) p.reciter = DEFAULT_RECITER;
+    return p;
+  }
   function setPref(k, v) { var p = prefs(); p[k] = v; Store.setSetting('quran', p); return p; }
   function reciter(id) {
     id = id || prefs().reciter;
@@ -486,7 +494,7 @@ var Quran = (function () {
       if (all.verses.length) list = list.concat([{ head: 'Each verse lights up' }], items(all.verses));
       if (all.none.length) list = list.concat([{ head: 'No highlighting' }], items(all.none));
       return App.menu(T('Reciter ({0})', all.words.length + all.verses.length + all.none.length), list, { cls: 'reciter-menu' });
-    }).then(function (it) { if (it) Quran.setPref('reciter', it.id); return it; });
+    }).then(function (it) { if (it) { Quran.setPref('reciterSet', true); Quran.setPref('reciter', it.id); } return it; });
   }
 
   /* ---------- the reader: the whole surah as large, justified text filling the screen ---------- */

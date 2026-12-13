@@ -244,6 +244,8 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .card .prog { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 6px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; }
 .card .prog i { display: block; height: 100%; background: var(--accent); }
 .card .badge { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 5px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 800; }
+.card .rate { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card .rate i { font-style: normal; color: #f5c518; }
 .card .fav { position: absolute; top: 10px; right: 10px; color: var(--accent); font-size: 26px; text-shadow: 0 2px 6px #000; }
 .card.focused { transform: scale(1.1); z-index: 3; }
 
@@ -554,6 +556,7 @@ html[dir=rtl] .row h2 { margin: 0 60px 14px 0; }
 html[dir=rtl] .row h2 small { margin-left: 0; margin-right: 14px; }
 html[dir=rtl] .card .badge { left: auto; right: 10px; }
 html[dir=rtl] .card .fav { right: auto; left: 10px; }
+html[dir=rtl] .card .rate { left: auto; right: 10px; }
 html[dir=rtl] .cat small { margin-left: 0; margin-right: 10px; }
 html[dir=rtl] .cat.active { border-left: 0; border-right: 5px solid var(--accent); }
 html[dir=rtl] .ch .num { text-align: left; }

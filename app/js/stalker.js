@@ -152,6 +152,22 @@ var Stalker = (function () {
   };
 
   /* ---------- account ---------- */
+  var MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  /* a date as portals write it: 2026-12-31 23:59:59, 31.12.2026, 31/12/2026, December 31, 2026, 12:00 am, or Unix
+     seconds. Milliseconds, or NaN when it is not a date (0000-00-00 means unlimited). */
+  function readDate(v) {
+    var s = String(v == null ? '' : v).trim(), m;
+    if (!s || /^0000/.test(s)) return NaN;
+    if (/^\d{9,10}$/.test(s)) return +s * 1000;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s))) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 23), +(m[5] || 59), +(m[6] || 0)).getTime();
+    if ((m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/.exec(s))) return new Date(+m[3], m[2] - 1, +m[1], 23, 59).getTime();
+    if ((m = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})\s*([ap]m)?)?/i.exec(s)) && MONTHS[m[1].toLowerCase()] != null) {
+      var hr = m[4] != null ? +m[4] % 12 + (/pm/i.test(m[6] || '') ? 12 : 0) : 23;
+      if (m[4] != null && !m[6]) hr = +m[4];
+      return new Date(+m[3], MONTHS[m[1].toLowerCase()], +m[2], hr, m[5] != null ? +m[5] : 59).getTime();
+    }
+    return NaN;
+  }
   Portal.prototype.account = function () {
     var self = this;
     if (!supported()) return Promise.reject(new Api.ApiError(T('On this TV, Stalker portals work through Mdluex IPTV Server.'), 'unsupported'));
@@ -161,10 +177,13 @@ var Stalker = (function () {
       return self.req({ type: 'account_info', action: 'get_main_info' }).then(null, function () { return {}; });
     }).then(function (info) {
       info = info || {};
-      var p = self.profile || {}, end = info.end_date || info.expire_billing_date || p.expire_billing_date || '';
-      var t = end ? Date.parse(String(end).replace(' ', 'T')) : NaN;
+      var p = self.profile || {};
+      // portals keep the end date in different places and forms (one even in the "phone" field)
+      var t = [info.end_date, info.expire_billing_date, info.tariff_expired_date, p.expire_billing_date, p.tariff_expired_date, info.expire_date].map(readDate)
+        .concat([info.phone, p.phone].map(function (v) { return /^\s*[\d+()\s-]*$/.test(String(v || '')) ? NaN : readDate(v); }))
+       .filter(function (x) { return x > 0; })[0];
       if (String(p.status) === '1' || p.blocked === '1') throw new Api.ApiError(T('The portal says this device is blocked or not activated.'), 'auth');
-      return { user_info: { auth: 1, status: 'Active', exp_date: isFinite(t) ? Math.floor(t / 1000) : null, max_connections: '1', active_cons: '0', username: self.mac },
+      return { user_info: { auth: 1, status: 'Active', exp_date: t ? Math.floor(t / 1000) : null, max_connections: '1', active_cons: '0', username: self.mac },
         server_info: { url: self.origin } };
     });
   };
@@ -294,6 +313,11 @@ var Stalker = (function () {
   Portal.prototype.movieUrl = function (id) { return 'stalker:' + id; };
   Portal.prototype.episodeUrl = function (id) { return 'stalker:' + id; };
   Portal.prototype.needsResolve = function (url) { return /^stalker:/.test(url || ''); };
+  /* what a MAG box sends with its video requests (some portals refuse a stream without it) */
+  Portal.prototype.playHeaders = function () {
+    return { 'User-Agent': UA, 'X-User-Agent': 'Model: MAG250; Link: WiFi', 'Cookie': 'mac=' + encodeURIComponent(this.mac) + '; stb_lang=en; timezone=UTC' };
+  };
+  function linkOf(cmd) { return String(cmd || '').replace(/^\s*(ffmpeg|ffrt\d*|auto)\s+/i, '').trim(); }
   Portal.prototype.resolve = function (url) {
     var r = readId(String(url).replace(/^stalker:/, ''));
     if (!r) return Promise.reject(new Api.ApiError(T('Video not found'), 'http'));
@@ -304,11 +328,19 @@ var Stalker = (function () {
       var parts = r.payload.split('|');   // type | cmd | episode number
       p = { type: parts[0] || 'vod', action: 'create_link', cmd: parts[1] || '', series: parts[2] || '', forced_storage: 'undefined', disable_ad: 0, download: 0 };
     }
+    // the channel's own address, when it is a real one (not the portal's http://localhost/ch/… placeholder)
+    var own = r.kind === 'L' ? linkOf(r.payload) : '';
+    if (!/^https?:\/\//i.test(own) || /^https?:\/\/(localhost|127\.0\.0\.1)[:\/]/i.test(own)) own = '';
     return this.req(p).then(function (js) {
-      var link = String((js && js.cmd) || '').replace(/^\s*(ffmpeg|ffrt\d*|auto)\s+/i, '').trim();
-      if (!/^https?:\/\//i.test(link)) throw new Api.ApiError(T('The portal did not give a play address.'), 'http');
+      var link = linkOf(js && js.cmd);
+      // some portals answer with an empty stream= in the address: it is the channel's own number
+      if (r.kind === 'L' && r.pid) link = link.replace(/([?&]stream=)(&|$)/, '$1' + r.pid + '$2');
+      if (!/^https?:\/\//i.test(link) || /^https?:\/\/(localhost|127\.0\.0\.1)[:\/]/i.test(link)) {
+        if (own) return own;
+        throw new Api.ApiError(T('The portal did not give a play address.'), 'http');
+      }
       return link;
-    });
+    }, function (e) { if (own) return own; throw e; });
   };
 
   return { Portal: Portal, supported: supported, normalizeMac: normalizeMac };

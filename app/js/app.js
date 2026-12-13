@@ -119,6 +119,21 @@ var App = (function () {
     st.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
   }
 
+  /* ---------- text size (Settings > General) ----------
+     The whole interface and its pop-up menus are drawn larger or smaller: the layer gets the matching share of the
+     screen and is scaled back to fill it, so rows and grids simply hold fewer or more items. The player is left as is. */
+  var TEXT_SIZES = { s: 0.9, m: 1, l: 1.15, xl: 1.3 };
+  function applyTextSize() {
+    var z = TEXT_SIZES[Store.settings().textSize] || 1;
+    ['app-root', 'modal-layer'].forEach(function (id) {
+      var el = document.getElementById(id), st = el && el.style;
+      if (!st) return;
+      st.right = z === 1 ? '' : 'auto'; st.bottom = z === 1 ? '' : 'auto';
+      st.width = z === 1 ? '' : (100 / z) + '%'; st.height = z === 1 ? '' : (100 / z) + '%';
+      st.transformOrigin = z === 1 ? '' : '0 0'; st.transform = z === 1 ? '' : 'scale(' + z + ')';
+    });
+  }
+
   /* ---------- toast ---------- */
   var toastTimer;
   function toast(msg, ms) {
@@ -646,6 +661,7 @@ var App = (function () {
   function start() {
     safe('flex', detectFlexGap);
     safe('fit', fit);
+    safe('text-size', applyTextSize);
     window.addEventListener('resize', fit);
     safe('keys', Platform.registerKeys);
     buildSidebar();
@@ -699,7 +715,7 @@ var App = (function () {
   }
 
   return {
-    start: start, go: go, back: back, views: views, toast: toast, modal: modal, confirm: confirm, menu: menu,
+    start: start, applyTextSize: applyTextSize, go: go, back: back, views: views, toast: toast, modal: modal, confirm: confirm, menu: menu,
     pinPrompt: pinPrompt, checkPin: checkPin, isLocked: isLocked, unlockCategory: unlockCategory,
     addKeyHandler: addKeyHandler, removeKeyHandler: removeKeyHandler, isBack: isBack, setHints: setHints,
     openSidebar: openSidebar, closeSidebar: closeSidebar, focusView: focusView,

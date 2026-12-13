@@ -84,7 +84,7 @@ var I18N = (function () {
     'Each word lights up': 'تظليل كل كلمة', 'Each verse lights up': 'تظليل كل آية', 'No highlighting': 'بدون تظليل', '{0} has not recorded this surah.': 'لم يسجّل {0} هذه السورة.', 'Listen & read': 'استماع وقراءة', 'Verse {0} of {1}': 'الآية {0} من {1}',
     'Previous · next verse': 'الآية السابقة · التالية', 'Next · previous surah': 'السورة التالية · السابقة',
     'Could not play this recitation': 'تعذّر تشغيل هذه التلاوة', 'Repeat the current verse': 'تكرار الآية الحالية',
-    'Continue to the next surah': 'الانتقال إلى السورة التالية', 'Text size': 'حجم الخط', 'All surahs': 'كل السور',
+    'Continue to the next surah': 'الانتقال إلى السورة التالية', 'Text size': 'حجم الخط', 'Extra large': 'كبير جدًا', 'All surahs': 'كل السور',
     'Repeating this verse': 'جارٍ تكرار هذه الآية', 'Repeat off': 'تم إيقاف التكرار',
     'Could not load the Quran. Check the internet connection.': 'تعذّر تحميل القرآن. تحقق من الاتصال بالإنترنت.',
     /* settings */
