@@ -1,6 +1,6 @@
 MDLUEX IPTV - INSTALL ON YOUR LG TV
 ===================================
-Works on LG Smart TVs with webOS 6 and newer (2021+), with a Windows 10 or 11 PC on the same network.
+Works on LG webOS Smart TVs from 2017 (webOS 3.5) to the latest models, and possibly some older sets, with a Windows 10 or 11 PC on the same network.
 
 1) ON THE TV (once)
    - Make a free LG developer account on a phone or PC: webostv.developer.lge.com (Sign in > create account).

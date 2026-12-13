@@ -41,7 +41,7 @@ Pick your TV:
 | **Amazon Fire TV** (Stick, Cube, Fire TV smart TVs) | Easy — about 5 minutes | [Fire TV](#firetv) |
 | **Android TV / Google TV** (Chromecast, Shield, Mi Box, Sony, TCL, Hisense…) | Easy — about 5 minutes | [Android TV](#androidtv) |
 | **Samsung** (2018 and newer) | Medium — needs a phone or computer once | [Samsung](#samsung) |
-| **LG** (2021 and newer, webOS 6+) | Harder — needs a computer once | [LG](#lg) |
+| **LG** (webOS TVs from 2017 to the latest, maybe some older) | Harder — needs a computer once | [LG](#lg) |
 | **Windows PC** (Windows 10 and 11) | Easy — unzip and open | [Windows](#windows) |
 
 <a id="firetv"></a>
@@ -228,7 +228,7 @@ The bottom of the screen always shows which buttons do what on the screen you're
 - **Android phones** — a bigger layout made for the phone screen, and touch everywhere: scroll with your finger,
   tap to open, long-press for options, drag the timeline to seek, swipe in the Quran, and in Live TV the first tap
   previews a channel and the second plays it.
-- **Older TVs too** — Samsung from 2018 (Tizen 4) and older LG TVs (webOS 3.5 and newer).
+- **Older TVs too** — Samsung from 2018 (Tizen 4) and LG webOS TVs from 2017 (webOS 3.5) to the latest models, and possibly some older sets.
 
 <a id="updating"></a>
 ## Updating
