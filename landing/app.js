@@ -17,7 +17,7 @@
     'honest.p': 'تطبيق Mdluex IPTV لا يحتوي على أي قنوات أو أفلام أو مسلسلات، ولا يوفّر أي محتوى مخترق أو مقرصن أو غير قانوني. تسجّل الدخول باشتراك IPTV لديك الحق في مشاهدته. أي إساءة استخدام ليست مسؤولية التطبيق أو صاحبه.',
     'fact.free.t': 'مجاني.', 'fact.free.p': 'بدون إعلانات في التطبيق، ولا شيء تدفعه، ولا خطة مدفوعة. ليس اشتراكًا مدفوعًا، وليس Delux أو Deluxe IPTV.',
     'fact.player.t': 'مجرد مشغّل.', 'fact.player.p': 'لا يوفّر ولا يستضيف ولا يبيع ولا يحتوي على قنوات أو أفلام أو مسلسلات أو قوائم تشغيل. تضيف بيانات الدخول التي أعطاك إياها مزوّدك.',
-    'fact.where.t': 'يعمل على', 'fact.where.p': 'Amazon Fire TV وAndroid TV وGoogle TV وسامسونج (2018 وأحدث) وإل جي (webOS 6، 2021 وأحدث؛ والأقدم من webOS 3.5) وهواتف وتابلت أندرويد وويندوز 10 و11.',
+    'fact.where.t': 'يعمل على', 'fact.where.p': 'Amazon Fire TV وAndroid TV وGoogle TV وسامسونج (2018 وأحدث) وشاشات إل جي webOS (من 2017 حتى أحدث الموديلات، وربما بعض الأقدم) وهواتف وتابلت أندرويد وويندوز 10 و11.',
     'fact.official.t': 'الأماكن الرسمية.', 'fact.official.p': 'هذا الموقع iptv.mdluex.com، والإصدارات على', 'fact.official.p2': 'الكود منشور على GitHub ومرخّص للاستخدام الشخصي.',
     'fact.play.t': 'لا يوجد في Google Play رسميًا.', 'fact.play.p': 'أي تطبيق باسم مشابه على Play، مثل com.iptv.player.stream، ليس هذا المشغّل. على Fire TV وAndroid TV استخدم رقم Downloader وهو 2805086 أو ملف APK من GitHub.',
     'fact.add.t': 'أضف اشتراكك:', 'fact.add.p': 'اختر Add IPTV playlist واكتب اسمًا وعنوان السيرفر واسم المستخدم وكلمة المرور، أو امسح رمز QR لتكتبها (أو تلصق رابط M3U) من موبايلك. يمكنك إضافة أكثر من اشتراك.',
@@ -101,7 +101,7 @@
         { img: 'samsung-3', en: ['Install with Apps2Samsung', 'Get Apps2Samsung (Windows, Mac, Linux, Android or iPhone), find Mdluex IPTV and choose Install.'], ar: ['ثبّت بـ Apps2Samsung', 'حمّل Apps2Samsung (ويندوز أو ماك أو لينكس أو أندرويد أو آيفون)، وابحث عن Mdluex IPTV واختر Install.'], alt: 'Apps2Samsung on a phone with Mdluex IPTV and Install', link: 'https://github.com/Apps2Samsung/Apps2Samsung/releases/latest' },
         playlist] },
     { id: 'lg', logo: 'os-lg.svg', bar: 84, color: HARD,
-      name: { en: 'LG', ar: 'إل جي' }, models: { en: 'webOS 6 and newer (2021+)', ar: 'webOS 6 وأحدث (2021 فما بعد)' },
+      name: { en: 'LG', ar: 'إل جي' }, models: { en: 'webOS TVs from 2017 on', ar: 'شاشات webOS من 2017 وأحدث' },
       time: { en: 'A PC, once', ar: 'كمبيوتر مرة واحدة' }, first: { en: 'Homebrew Channel, then one switch.', ar: 'Homebrew Channel ثم مفتاح واحد.' },
       steps: [
         { img: 'lg-1', en: ['Turn on Developer Mode', 'Install Developer Mode from the LG Content Store, sign in with an LG account and switch Dev Mode Status on.'], ar: ['شغّل وضع المطوّر', 'ثبّت Developer Mode من متجر LG، وسجّل الدخول بحساب LG، وفعّل Dev Mode Status.'], alt: 'The LG Developer Mode app with Dev Mode Status on' },
