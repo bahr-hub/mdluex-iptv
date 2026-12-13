@@ -13,6 +13,13 @@
     'hero.cap': 'الشاشة الرئيسية، مصوّرة على شاشة سامسونج.', 'hero.alt': 'الشاشة الرئيسية لتطبيق Mdluex IPTV على التلفزيون: عنوان مميز، ومتابعة المشاهدة، وصفوف القنوات والأفلام والمسلسلات',
     'honest.t': 'مجرد مشغّل',
     'honest.p': 'تطبيق Mdluex IPTV لا يحتوي على أي قنوات أو أفلام أو مسلسلات، ولا يوفّر أي محتوى مخترق أو مقرصن أو غير قانوني. تسجّل الدخول باشتراك IPTV لديك الحق في مشاهدته. أي إساءة استخدام ليست مسؤولية التطبيق أو صاحبه.',
+    'fact.free.t': 'مجاني.', 'fact.free.p': 'بدون إعلانات في التطبيق، ولا شيء تدفعه، ولا خطة مدفوعة. ليس اشتراكًا مدفوعًا، وليس Delux أو Deluxe IPTV.',
+    'fact.player.t': 'مجرد مشغّل.', 'fact.player.p': 'لا يوفّر ولا يستضيف ولا يبيع ولا يحتوي على قنوات أو أفلام أو مسلسلات أو قوائم تشغيل. تضيف بيانات الدخول التي أعطاك إياها مزوّدك.',
+    'fact.where.t': 'يعمل على', 'fact.where.p': 'Amazon Fire TV وAndroid TV وGoogle TV وسامسونج (2018 وأحدث) وإل جي (webOS 6، 2021 وأحدث؛ والأقدم من webOS 3.5) وهواتف وتابلت أندرويد وويندوز 10 و11.',
+    'fact.official.t': 'الأماكن الرسمية.', 'fact.official.p': 'هذا الموقع iptv.mdluex.com، والإصدارات على', 'fact.official.p2': 'الكود منشور على GitHub ومرخّص للاستخدام الشخصي.',
+    'fact.play.t': 'لا يوجد في Google Play رسميًا.', 'fact.play.p': 'أي تطبيق باسم مشابه على Play، مثل com.iptv.player.stream، ليس هذا المشغّل. على Fire TV وAndroid TV استخدم رقم Downloader وهو 2805086 أو ملف APK من GitHub.',
+    'fact.add.t': 'أضف اشتراكك:', 'fact.add.p': 'اختر Add IPTV playlist واكتب اسمًا وعنوان السيرفر واسم المستخدم وكلمة المرور، أو امسح رمز QR لتكتبها (أو تلصق رابط M3U) من موبايلك. يمكنك إضافة أكثر من اشتراك.',
+    'more.faq': 'أسئلة وأجوبة', 'more.sl': 'شاشات سامسونج وإل جي', 'more.vs': 'Mdluex IPTV مقابل TiviMate', 'more.alt': 'بديل مجاني لـ TiviMate',
     'install.t': 'اختر شاشتك', 'install.p': 'مرة واحدة فقط؛ والتحديثات تصل وحدها.',
     'new.t': 'الجديد في', 'new.notes': 'ملاحظات الإصدار كاملة على GitHub',
     'new.0.t': 'سلس على كل الشاشات.', 'new.0.p': 'قوائم الأفلام والمسلسلات الطويلة لم تعد تغلق التطبيق أثناء تحميل الصور. الصور تُحفظ صغيرة، فتبقى المئات منها محمّلة والرجوع للأعلى فوري.',
@@ -213,7 +220,7 @@
       el.setAttribute('aria-label', lang === 'ar' ? (AR[k] || origAria[k]) : origAria[k]);
     });
     document.getElementById('langBtn').lang = lang === 'ar' ? 'en' : 'ar';
-    document.title = lang === 'ar' ? 'Mdluex IPTV — اشتراكك على الشاشة الكبيرة' : 'Mdluex IPTV — your IPTV on the big screen';
+    document.title = lang === 'ar' ? 'Mdluex IPTV، مشغّل مجاني لاشتراكك الخاص' : 'Mdluex IPTV, a free player for your own subscription';
     renderDevices(); renderSteps();
     if (release) renderRelease(release); else if (failed) renderFail();
   }
