@@ -597,39 +597,87 @@ var App = (function () {
      list scrolling under a resting pointer doesn't steal the focus. */
   function pointerExtras() {
     var moved = 0;
-    if (Platform.name === 'pc') {
+    if (Platform.name === "pc") {
       // a right click on an item opens its options (what a remote does with INFO / Hold OK); a click beside a
       // pop-up closes it
-      document.addEventListener('contextmenu', function (e) {
+      document.addEventListener("contextmenu", function (e) {
         e.preventDefault();
-        var el = e.target.closest && e.target.closest('.focusable');
-        if (!el || el.tagName === 'INPUT' || !Focus.root().contains(el)) return;
+        var el = e.target.closest && e.target.closest(".focusable");
+        if (!el || el.tagName === "INPUT" || !Focus.root().contains(el)) return;
         Focus.set(el, { noScroll: true });
         injectKey(K.INFO);
       });
-      document.addEventListener('mousedown', function (e) {
-        if (e.button !== 0 || !e.target.classList || !e.target.classList.contains('modal-wrap')) return;
+      document.addEventListener("mousedown", function (e) {
+        if (
+          e.button !== 0 ||
+          !e.target.classList ||
+          !e.target.classList.contains("modal-wrap")
+        )
+          return;
         injectKey(K.BACK);
       });
       // the mouse's back button goes back
-      document.addEventListener('mouseup', function (e) { if (e.button === 3) { e.preventDefault(); injectKey(K.BACK); } });
+      document.addEventListener("mouseup", function (e) {
+        if (e.button === 3) {
+          e.preventDefault();
+          injectKey(K.BACK);
+        }
+      });
     }
-    document.addEventListener('mousemove', function () { moved = Date.now(); }, { passive: true });
-    document.addEventListener('mouseover', function (e) {
+    document.addEventListener(
+      "mousemove",
+      function () {
+        moved = Date.now();
+      },
+      { passive: true },
+    );
+    /*document.addEventListener('mouseover', function (e) {
       if (Date.now() - moved > 200) return;
       var el = e.target.closest && e.target.closest('.focusable');
       if (!el || el === Focus.current || el.tagName === 'INPUT' || !Focus.root().contains(el)) return;
-      Focus.set(el, { noScroll: true });
+      Focus.set(el, { noScroll: true });*/
+    var marked = null;
+    document.addEventListener("mouseover", function (e) {
+      var el = e.target.closest && e.target.closest(".focusable");
+      if (el && !Focus.root().contains(el)) el = null;
+      if (marked === el) return;
+      if (marked) marked.classList.remove("pointer-marked");
+      marked = el;
+      if (marked) marked.classList.add("pointer-marked");
     });
-    document.addEventListener('wheel', function (e) {
-      var dy = e.deltaY || 0, dx = e.deltaX || (e.shiftKey ? dy : 0);
-      if (e.deltaMode === 1) { dy *= 40; dx *= 40; }   // lines -> pixels
-      if (e.shiftKey) dy = 0;
-      for (var el = e.target; el && el !== document.body; el = el.parentElement) {
-        if (dx && el.scrollWidth > el.clientWidth + 2) { el.scrollLeft += dx; e.preventDefault(); return; }
-        if (dy && el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY !== 'visible') { el.scrollTop += dy; e.preventDefault(); return; }
-      }
-    }, { passive: false });
+    document.addEventListener(
+      "wheel",
+      function (e) {
+        var dy = e.deltaY || 0,
+          dx = e.deltaX || (e.shiftKey ? dy : 0);
+        if (e.deltaMode === 1) {
+          dy *= 40;
+          dx *= 40;
+        } // lines -> pixels
+        if (e.shiftKey) dy = 0;
+        for (
+          var el = e.target;
+          el && el !== document.body;
+          el = el.parentElement
+        ) {
+          if (dx && el.scrollWidth > el.clientWidth + 2) {
+            el.scrollLeft += dx;
+            e.preventDefault();
+            return;
+          }
+          if (
+            dy &&
+            el.scrollHeight > el.clientHeight + 2 &&
+            getComputedStyle(el).overflowY !== "visible"
+          ) {
+            el.scrollTop += dy;
+            e.preventDefault();
+            return;
+          }
+        }
+      },
+      { passive: false },
+    );
   }
   /* errors are kept on the device (the last 5), so a problem on a TV we can't reach can be read later:
      Settings -> About shows them */
