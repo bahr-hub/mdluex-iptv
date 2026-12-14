@@ -10,7 +10,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const reciters = await qf.content.v4.resources.chapterReciters.list();
+   const reciters = await getQfJson(
+     "/content/api/v4/resources/chapter_reciters?language=ar",
+   );
 
     return res.status(200).json(reciters);
   } catch (error) {
