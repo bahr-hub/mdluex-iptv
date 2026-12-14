@@ -70,12 +70,18 @@ export async function getQfJson(path) {
   let response = await requestWithToken(token);
 
   // If the token expired, get a new one and retry just once.
-  if (response.status === 401) {
-    cachedToken = null;
-    tokenExpiresAt = 0;
-    token = await getAccessToken();
-    response = await requestWithToken(token);
-  }
+ if (response.status === 401 || response.status === 403) {
+   const errorBody = await response.clone().text();
+
+   // A 403 with insufficient_scope can mean this function instance
+   // is holding a token cached before the scope was granted.
+   if (response.status === 401 || errorBody.includes('"insufficient_scope"')) {
+     cachedToken = null;
+     tokenExpiresAt = 0;
+     token = await getAccessToken();
+     response = await requestWithToken(token);
+   }
+ }
 
   const text = await response.text();
 
