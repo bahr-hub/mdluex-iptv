@@ -11,20 +11,34 @@ export default async function handler(req, res) {
 
   const tafsirId = String(req.query.tafsirId || "");
   const verseKey = String(req.query.verseKey || "");
+  const pageNumber = String(req.query.pageNumber || "");
 
-  if (!/^\d+$/.test(tafsirId) || !/^\d{1,3}:\d{1,3}$/.test(verseKey)) {
+  if (!/^\d+$/.test(tafsirId)) {
+    return res.status(400).json({ error: "Provide a numeric tafsirId" });
+  }
+
+  const hasVerseKey = /^\d{1,3}:\d{1,3}$/.test(verseKey);
+  const hasPageNumber =
+    /^\d+$/.test(pageNumber) &&
+    Number(pageNumber) >= 1 &&
+    Number(pageNumber) <= 604;
+
+  if (hasVerseKey === hasPageNumber) {
     return res.status(400).json({
-      error: "Provide a numeric tafsirId and verseKey such as 2:255",
+      error: "Provide either verseKey (such as 2:255) or pageNumber (1 to 604)",
     });
   }
 
+  const filter = hasPageNumber
+    ? "page_number=" + encodeURIComponent(pageNumber) + "&per_page=50"
+    : "verse_key=" + encodeURIComponent(verseKey) + "&per_page=1";
+
   try {
     const result = await getQfJson(
-      "/content/api/v4/tafsirs/" +
+      "/content/api/v4/quran/tafsirs/" +
         encodeURIComponent(tafsirId) +
-        "?verse_key=" +
-        encodeURIComponent(verseKey) +
-        "&per_page=1"
+        "?" +
+        filter,
     );
 
     return res.status(200).json(result);

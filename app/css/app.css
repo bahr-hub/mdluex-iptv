@@ -1042,15 +1042,37 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   display: none;
 }
 
-.mushaf.tajweed-v4 .qcf-live-viewport {
-  position: relative;
-  display: grid;
-  grid-template-columns: 28% minmax(0, 1fr);
-  gap: 1.5vw;
-  direction: ltr;
-  width: 100%;
-  min-height: 100%;
-  overflow: visible;
+.mushaf.tajweed-v4 .qcf-tafsir-panel {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-width: 0;
+  max-height: 80vh;
+  overflow: hidden;
+  padding: 1.2rem;
+  color: #222;
+  background: rgba(252, 248, 220, 0.96);
+  border-right: 1px solid rgba(168, 37, 29, 0.35);
+  font: clamp(16px, 1.5vw, 26px)/1.65 sans-serif;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-title {
+  margin: 0 0 0.4em;
+  color: #7b211b;
+  font-size: 1.15em;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-status {
+  margin-bottom: 0.6em;
+  color: #665b4d;
+  font-size: 0.75em;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .mushaf.tajweed-v4 .qcf-live-viewport::before {
@@ -1063,6 +1085,9 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   font: 1rem/1.6 sans-serif;
 }
 
+.mushaf.tajweed-v4 .qcf-live-viewport::before {
+  content: none;
+}
 .mushaf.tajweed-v4 .qcf-live-page {
   grid-column: 2;
   min-width: 0;
@@ -1128,4 +1153,74 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   display: inline-block;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+.mushaf.tajweed-v4 .qcf-tafsir-panel {
+  font-size: clamp(28px, 2.2vw, 42px);
+  line-height: 1.8;
+  padding: 0.8rem;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-title {
+  margin-bottom: 0.2em;
+  font-size: 1em;
+}
+
+
+
+.mushaf.tajweed-v4 .qcf-tafsir-panel {
+  padding-top: 0.25rem;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-panel {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "title status"
+    "body body";
+  align-items: baseline;
+  row-gap: 0.35em;
+  padding-top: 0.4rem;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-title {
+  grid-area: title;
+  margin: 0;
+  justify-self: start;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-status {
+  grid-area: status;
+  margin: 0;
+  justify-self: end;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-body {
+  grid-area: body;
+  min-width: 0;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-panel {
+  display: block;
+  text-align: right;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-title,
+.mushaf.tajweed-v4 .qcf-tafsir-status,
+.mushaf.tajweed-v4 .qcf-tafsir-body {
+  display: inline;
+  margin: 0;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-title {
+  margin-inline-end: 0.8em;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-status {
+  margin-inline-end: 0.8em;
+  font-size: 0.72em;
+}
+
+.mushaf.tajweed-v4 .qcf-tafsir-body {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

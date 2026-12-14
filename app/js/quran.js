@@ -52,6 +52,52 @@ var Quran = (function () {
 
     return item.name || item.slug || String(item.id);
   }
+  var tafsirTextCache = {};
+
+  function tafsirText(tafsirId, verseKey) {
+    var cacheKey = tafsirId + ":" + verseKey;
+
+    if (tafsirTextCache[cacheKey]) {
+      return tafsirTextCache[cacheKey];
+    }
+
+    var url =
+      QF_PROXY +
+      "/tafsir?tafsirId=" +
+      encodeURIComponent(tafsirId) +
+      "&verseKey=" +
+      encodeURIComponent(verseKey);
+
+    tafsirTextCache[cacheKey] = getJSON(url)
+      .then(function (data) {
+        return data && Array.isArray(data.tafsirs) && data.tafsirs.length
+          ? data.tafsirs[0]
+          : null;
+      })
+      .catch(function (error) {
+        delete tafsirTextCache[cacheKey];
+        throw error;
+      });
+
+    return tafsirTextCache[cacheKey];
+  }
+
+  function tafsirToPlainText(html) {
+    var source = String(html || "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, "\n\n");
+
+    if (typeof DOMParser !== "undefined") {
+      var doc = new DOMParser().parseFromString(source, "text/html");
+      doc.querySelectorAll("script, style").forEach(function (node) {
+        node.remove();
+      });
+      return (doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+    }
+
+    return source.replace(/<[^>]*>/g, "").trim();
+  }
+
   function loadQfReciters() {
     if (qfReciters) return Promise.resolve(qfReciters);
     if (qfRecitersLoading) return qfRecitersLoading;
@@ -521,6 +567,9 @@ var Quran = (function () {
         autoNext: true,
         repeat: false,
         tajweed: false,
+        tafsirAr: 16,
+        tafsirEn: 169,
+        tafsirLanguage: "arabic",
         last: null,
         syncMs: DEFAULT_SYNC,
       },
@@ -1276,8 +1325,12 @@ var Quran = (function () {
     appendTajweedMarkup: appendTajweedMarkup,
     tajweedFontFace: tajweedFontFace,
     tajweedPageData: tajweedPageData,
+    tafsirToPlainText: tafsirToPlainText,
     qfSurahNameFont: qfSurahNameFont,
     tajweedPageForVerse: tajweedPageForVerse,
+    loadTafsirCatalogs: loadTafsirCatalogs,
+    tafsirLabel: tafsirLabel,
+    tafsirText: tafsirText,
     tajweedPageRows: tajweedPageRows,
     loadTajweedPage: loadTajweedPage,
     tajweedLookup: tajweedLookup,
@@ -1912,11 +1965,40 @@ var Quran = (function () {
           scroller.appendChild(track);
           scroller.appendChild(hlFront);
           var tajweedViewport = null;
+          var tafsirPanel = null;
+          var tafsirTitle = null;
+          var tafsirStatus = null;
+          var tafsirBody = null;
+          var tafsirRequestId = 0;
 
           if (tajweedPage && tajweedPage.pageEl) {
             tajweedViewport = h("div", {
               class: "qcf-live-viewport",
             });
+            tafsirPanel = h("section", {
+              class: "qcf-tafsir-panel",
+              dir: prefs.tafsirLanguage === "arabic" ? "rtl" : "ltr",
+            });
+
+            tafsirTitle = h("h2", {
+              class: "qcf-tafsir-title",
+              text: prefs.tafsirLanguage === "arabic" ? "التفسير" : "Tafsir",
+            });
+
+            tafsirStatus = h("div", {
+              class: "qcf-tafsir-status",
+              text: "",
+            });
+
+            tafsirBody = h("div", {
+              class: "qcf-tafsir-body",
+              text: "",
+            });
+
+            tafsirPanel.appendChild(tafsirTitle);
+            tafsirPanel.appendChild(tafsirStatus);
+            tafsirPanel.appendChild(tafsirBody);
+            tajweedViewport.appendChild(tafsirPanel);
 
             tajweedPage.pageEl.classList.add("qcf-live-page");
             tajweedViewport.appendChild(tajweedPage.pageEl);
@@ -1927,6 +2009,50 @@ var Quran = (function () {
           hlFront.appendChild(hlWord);
           var hlAyahEl = null,
             hlWordEl = null;
+          function updateTafsir(verseNumber) {
+            if (!tafsirPanel || !verseNumber || verseNumber < 1) return;
+
+            var currentPrefs = Quran.prefs();
+            var language =
+              currentPrefs.tafsirLanguage === "english" ? "english" : "arabic";
+            var tafsirId =
+              language === "english"
+                ? currentPrefs.tafsirEn
+                : currentPrefs.tafsirAr;
+            var verseKey = ch + ":" + verseNumber;
+            var requestId = ++tafsirRequestId;
+
+            tafsirPanel.dir = language === "arabic" ? "rtl" : "ltr";
+            tafsirTitle.textContent =
+              language === "arabic" ? "التفسير" : "Tafsir";
+            tafsirStatus.textContent =
+              (language === "arabic" ? "الآية " : "Verse ") + verseKey;
+            tafsirBody.textContent = "Loading…";
+
+            Quran.tafsirText(tafsirId, verseKey)
+              .then(function (item) {
+                if (requestId !== tafsirRequestId || curAyah !== verseNumber)
+                  return;
+
+                tafsirBody.textContent = item
+                  ? Quran.tafsirToPlainText(item.text)
+                  : language === "arabic"
+                    ? "لا يتوفر تفسير لهذه الآية."
+                    : "No tafsir is available for this verse.";
+              })
+              .catch(function (error) {
+                if (requestId !== tafsirRequestId || curAyah !== verseNumber)
+                  return;
+                console.error(
+                  "Could not load tafsir for " + verseKey + ":",
+                  error,
+                );
+                tafsirBody.textContent =
+                  language === "arabic"
+                    ? "تعذر تحميل التفسير."
+                    : "Could not load tafsir.";
+              });
+          }
           function relRects(el) {
             // measured from the highlight layer itself (the text's first margin can push the track a little lower)
             var tb = hlBack.getBoundingClientRect(),
@@ -2299,6 +2425,7 @@ var Quran = (function () {
             if (n === curAyah) return;
 
             curAyah = n;
+            if (tajweedPage && n > 0) updateTafsir(n);
 
             if (pageOf[n] && self._needPage) self._needPage(pageOf[n].page);
 
@@ -2684,7 +2811,7 @@ var Quran = (function () {
       view.params.ayah = l && l.ch === info.id ? l.ayah : null;
       App.refresh();
     }
-    App.menu("سورة " + info.ar, [
+    var menuItems = [
       { label: "Reciter", value: Quran.reciterName(Quran.reciter()), a: "rec" },
       { label: "Text size", value: String(p.qsize), a: "size" },
       {
@@ -2704,8 +2831,58 @@ var Quran = (function () {
         a: "next",
       },
       { label: "All surahs", a: "list" },
-    ]).then(function (it) {
+    ];
+
+    if (p.tajweed) {
+      menuItems.push(
+        {
+          label: "Tafsir language",
+          value: p.tafsirLanguage === "english" ? "English" : "العربية",
+          a: "tafsirLanguage",
+        },
+        {
+          label: "Tafsir edition",
+          value: String(
+            p.tafsirLanguage === "english" ? p.tafsirEn : p.tafsirAr,
+          ),
+          a: "tafsirEdition",
+        },
+      );
+    }
+
+    App.menu("سورة " + info.ar, menuItems).then(function (it) {
       if (!it) return;
+      if (it.a === "tafsirLanguage") {
+        App.menu("Choose tafsir language", [
+          {
+            label: "العربية",
+            value: "Arabic",
+            language: "arabic",
+            checked: p.tafsirLanguage === "arabic",
+          },
+          {
+            label: "English",
+            value: "English",
+            language: "english",
+            checked: p.tafsirLanguage === "english",
+          },
+        ]).then(function (choice) {
+          if (!choice) return;
+          Quran.setPref("tafsirLanguage", choice.language);
+          redraw();
+        });
+        return;
+      }
+      if (it.a === "tafsirEdition") {
+        var arabic = p.tafsirLanguage === "arabic";
+
+        pickTafsir(
+          arabic ? "arabic" : "english",
+          arabic ? "tafsirAr" : "tafsirEn",
+          arabic ? "arabic" : "english",
+        );
+        return;
+      }
       if (it.a === "rec")
         pickReciter().then(function (r) {
           if (r) redraw();
@@ -2713,6 +2890,35 @@ var Quran = (function () {
       if (it.a === "tajweed") {
         Quran.setPref("tajweed", !p.tajweed);
         redraw();
+      }
+      function pickTafsir(language, prefKey, displayLanguage) {
+        Quran.loadTafsirCatalogs()
+          .then(function (catalogs) {
+            var choices = catalogs[language].map(function (item) {
+              return {
+                label: Quran.tafsirLabel(item, displayLanguage),
+                value: String(item.id),
+                id: Number(item.id),
+                checked: Number(item.id) === Number(p[prefKey]),
+              };
+            });
+
+            return App.menu(
+              language === "arabic"
+                ? "Choose Arabic tafsir"
+                : "Choose English tafsir",
+              choices,
+            );
+          })
+          .then(function (item) {
+            if (!item) return;
+            Quran.setPref(prefKey, item.id);
+            redraw();
+          })
+          .catch(function (error) {
+            console.error("Could not load tafsir choices:", error);
+            App.toast("Could not load tafsir choices");
+          });
       }
       if (it.a === "size")
         App.menu(
