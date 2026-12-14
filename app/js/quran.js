@@ -10,30 +10,79 @@ function chapterReciters() {
     return Promise.resolve(chapterRecitersCache);
   }
 
-  return getJSON(API + '/resources/chapter_reciters?language=ar')
-    .then(function (data) {
+  return getJSON(API + "/resources/chapter_reciters?language=ar").then(
+    function (data) {
       chapterRecitersCache = data.reciters || [];
       return chapterRecitersCache;
-    });
+    },
+  );
 }
-  /* reciters with word-by-word timings on Quran.com (each word lights up). k: the name and style used to spot the
+var selectedReciter = localStorage.getItem("quran_reciter") || "6";
+/* reciters with word-by-word timings on Quran.com (each word lights up). k: the name and style used to spot the
      same recording on mp3quran.net (m = murattal, j = mujawwad, t = teacher; others have no twin there) */
-  var RECITERS = [
-    { id: 7, ar: 'مشاري راشد العفاسي', en: 'Mishari Rashid Alafasy', k: 'مشاري راشد العفاسي|m' },
-    { id: 2, ar: 'عبد الباسط عبد الصمد (مرتل)', en: 'Abdul Basit (Murattal)', k: 'عبد الباسط عبد الصمد|m' },
-    { id: 1, ar: 'عبد الباسط عبد الصمد (مجود)', en: 'Abdul Basit (Mujawwad)', k: 'عبد الباسط عبد الصمد|j' },
-    { id: 6, ar: 'محمود خليل الحصري', en: 'Mahmoud Khalil Al-Husary', k: 'محمود خليل الحصري|m' },
-    { id: 12, ar: 'محمود خليل الحصري (المعلم)', en: 'Al-Husary (Teacher)', k: 'محمود خليل الحصري|t' },
-    { id: 9, ar: 'محمد صديق المنشاوي', en: 'Muhammad Siddiq Al-Minshawi', k: 'محمد صديق المنشاوي|m' },
-    { id: 3, ar: 'عبد الرحمن السديس', en: 'Abdur-Rahman As-Sudais', k: 'عبد الرحمن السديس|m' },
-    { id: 10, ar: 'سعود الشريم', en: 'Saud Ash-Shuraym', k: 'سعود الشريم|m' },
-    { id: 4, ar: 'أبو بكر الشاطري', en: 'Abu Bakr Al-Shatri', k: 'أبو بكر الشاطري|m' },
-    { id: 5, ar: 'هاني الرفاعي', en: 'Hani Ar-Rifai', k: 'هاني الرفاعي|m' },
-    { id: 97, ar: 'ياسر الدوسري', en: 'Yasser Al-Dosari', k: 'ياسر الدوسري|m' },
-    { id: 161, ar: 'خليفة الطنيجي', en: 'Khalifa Al-Tunaiji', k: 'خليفة الطنيجي|m' },
-    { id: 173, ar: 'مشاري راشد العفاسي (تسجيل آخر)', en: 'Mishari Alafasy (another recording)' },
-    { id: 168, ar: 'محمد صديق المنشاوي (مع الأطفال)', en: 'Al-Minshawi (with children)' }
-  ];
+var RECITERS = [
+  {
+    id: 6,
+    ar: "محمود خليل الحصري",
+    en: "Mahmoud Khalil Al-Husary",
+    k: "محمود خليل الحصري|m",
+  },
+  {
+    id: 2,
+    ar: "عبد الباسط عبد الصمد (مرتل)",
+    en: "Abdul Basit (Murattal)",
+    k: "عبد الباسط عبد الصمد|m",
+  },
+  {
+    id: 1,
+    ar: "عبد الباسط عبد الصمد (مجود)",
+    en: "Abdul Basit (Mujawwad)",
+    k: "عبد الباسط عبد الصمد|j",
+  },
+  {
+    id: 12,
+    ar: "محمود خليل الحصري (المعلم)",
+    en: "Al-Husary (Teacher)",
+    k: "محمود خليل الحصري|t",
+  },
+  {
+    id: 9,
+    ar: "محمد صديق المنشاوي",
+    en: "Muhammad Siddiq Al-Minshawi",
+    k: "محمد صديق المنشاوي|m",
+  },
+  {
+    id: 3,
+    ar: "عبد الرحمن السديس",
+    en: "Abdur-Rahman As-Sudais",
+    k: "عبد الرحمن السديس|m",
+  },
+  { id: 10, ar: "سعود الشريم", en: "Saud Ash-Shuraym", k: "سعود الشريم|m" },
+  {
+    id: 4,
+    ar: "أبو بكر الشاطري",
+    en: "Abu Bakr Al-Shatri",
+    k: "أبو بكر الشاطري|m",
+  },
+  { id: 5, ar: "هاني الرفاعي", en: "Hani Ar-Rifai", k: "هاني الرفاعي|m" },
+  { id: 97, ar: "ياسر الدوسري", en: "Yasser Al-Dosari", k: "ياسر الدوسري|m" },
+  {
+    id: 161,
+    ar: "خليفة الطنيجي",
+    en: "Khalifa Al-Tunaiji",
+    k: "خليفة الطنيجي|m",
+  },
+  {
+    id: 173,
+    ar: "مشاري راشد العفاسي (تسجيل آخر)",
+    en: "Mishari Alafasy (another recording)",
+  },
+  {
+    id: 168,
+    ar: "محمد صديق المنشاوي (مع الأطفال)",
+    en: "Al-Minshawi (with children)",
+  },
+];
   /* Every other Hafs reciter on mp3quran.net (other readings are left out: the page shows the Hafs text). Whole-surah
      recordings; most come with the time of every verse, so the verse lights up (ids "m" + their timing id), the
      rest play without highlighting (ids "u" + recording id). A recording that is also one of Quran.com's reciters
