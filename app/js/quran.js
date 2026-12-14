@@ -345,6 +345,93 @@ var Quran = (function () {
 
   var tajweedTextCache = {};
 
+  var tajweedPageCache = {};
+
+  function tajweedPageData(page) {
+    page = Number(page);
+
+    if (!Number.isInteger(page) || page < 1 || page > 604) {
+      return Promise.reject(new Error("Invalid Tajweed Mushaf page: " + page));
+    }
+
+    if (tajweedPageCache[page]) {
+      return tajweedPageCache[page];
+    }
+
+    var url = QF_PROXY + "/tajweed-page?page=" + encodeURIComponent(page);
+
+    tajweedPageCache[page] = getJSON(url).catch(function (error) {
+      delete tajweedPageCache[page];
+      throw error;
+    });
+
+    return tajweedPageCache[page];
+  }
+  function loadTajweedPage(page) {
+    return Promise.all([tajweedPageData(page), tajweedFontFace(page)]).then(
+      function (results) {
+        var font = results[1];
+        document.fonts.add(font);
+
+        return {
+          page: Number(page),
+          data: results[0],
+          fontFamily: font.family,
+        };
+      },
+    );
+  }
+  var tajweedLookupCache = {};
+
+  function tajweedLookup(chapter) {
+    chapter = Number(chapter);
+
+    if (!Number.isInteger(chapter) || chapter < 1 || chapter > 114) {
+      return Promise.reject(new Error("Invalid chapter number: " + chapter));
+    }
+
+    if (tajweedLookupCache[chapter]) {
+      return tajweedLookupCache[chapter];
+    }
+
+    var url =
+      QF_PROXY + "/tajweed-lookup?chapter=" + encodeURIComponent(chapter);
+
+    tajweedLookupCache[chapter] = getJSON(url).catch(function (error) {
+      delete tajweedLookupCache[chapter];
+      throw error;
+    });
+
+    return tajweedLookupCache[chapter];
+  }
+  function tajweedPageForVerse(chapter, verseNumber) {
+    chapter = Number(chapter);
+    verseNumber = Number(verseNumber);
+
+    return tajweedLookup(chapter).then(function (lookup) {
+      var pages = lookup.pages || {};
+      var pageNumber = Object.keys(pages).filter(function (page) {
+        var range = pages[page];
+        var from = String(range.from).split(":");
+        var to = String(range.to).split(":");
+
+        return Number(from[1]) <= verseNumber && Number(to[1]) >= verseNumber;
+      })[0];
+      if (!pageNumber) {
+        throw new Error(
+          "Could not find a Tajweed page for " + chapter + ":" + verseNumber,
+        );
+      }
+
+      return tajweedPageData(Number(pageNumber)).then(function (data) {
+        return {
+          page: Number(pageNumber),
+          verses: data.verses || [],
+        };
+      });
+    });
+  }
+
   function tajweedTexts(chapter) {
     if (tajweedTextCache[chapter]) {
       return tajweedTextCache[chapter];
@@ -677,6 +764,115 @@ var Quran = (function () {
       return "qpcv2p" + page;
     });
   }
+
+  var TAJWEED_FONT_BASE =
+    "https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p";
+  var tajweedFontJobs = {};
+
+  function tajweedFontFace(page) {
+    if (tajweedFontJobs[page]) return tajweedFontJobs[page];
+
+    tajweedFontJobs[page] =
+      typeof FontFace === "undefined"
+        ? Promise.reject(new Error("no FontFace"))
+        : fetch(TAJWEED_FONT_BASE + page + ".woff2")
+            .then(function (r) {
+              if (!r.ok) throw new Error("HTTP " + r.status);
+              return r.arrayBuffer();
+            })
+            .then(function (buf) {
+              return new FontFace("qpctajweedv4p" + page, buf).load();
+            })
+            .catch(function (e) {
+              delete tajweedFontJobs[page];
+              throw e;
+            });
+
+    return tajweedFontJobs[page];
+  }
+  var surahNameFontJob = null;
+
+  function qfSurahNameFont() {
+    if (!surahNameFontJob) {
+      surahNameFontJob =
+        typeof FontFace === "undefined"
+          ? Promise.reject(new Error("no FontFace"))
+          : new FontFace(
+              "qfSurahNames",
+              "url(https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2)",
+            )
+              .load()
+              .catch(function (error) {
+                surahNameFontJob = null;
+                throw error;
+              });
+    }
+
+    return surahNameFontJob;
+  }
+
+  function tajweedPageRows(pageData, pageNumber, chapterList) {
+    var lines = {};
+
+    (pageData.verses || []).forEach(function (verse) {
+      (verse.words || []).forEach(function (word) {
+        var line = Number(word.line_number);
+        if (!lines[line]) lines[line] = [];
+        lines[line].push({ verseKey: verse.verse_key, word: word });
+      });
+    });
+
+    // QCF Tajweed V4 pages 1 and 2 have 8 text lines; other pages have 15.
+    var lineCount = Number(pageNumber) <= 2 ? 8 : 15;
+    var rows = [];
+
+    function chapterOf(verseKey) {
+      return Number(String(verseKey).split(":")[0]);
+    }
+
+    for (var line = 1; line <= lineCount; line++) {
+      if (lines[line]) {
+        rows.push({ line: line, type: "words", words: lines[line] });
+        continue;
+      }
+
+      var next = line + 1;
+      while (next <= lineCount && !lines[next]) next++;
+
+      if (next > lineCount) {
+        // A surah heading can be the final line of a page, before the next surah starts.
+        var previousRow = rows
+          .filter(function (row) {
+            return row.type === "words";
+          })
+          .pop();
+        if (previousRow && previousRow.words.length) {
+          rows.push({
+            line: line,
+            type: "surah-name",
+            chapter:
+              chapterOf(
+                previousRow.words[previousRow.words.length - 1].verseKey,
+              ) + 1,
+          });
+        }
+        continue;
+      }
+
+      var nextChapter = chapterOf(lines[next][0].verseKey);
+      var chapterInfo = chapterList[nextChapter - 1];
+      var isBismillah = next === line + 1 && chapterInfo && chapterInfo.basmala;
+
+      rows.push({
+        line: line,
+        type: isBismillah ? "bismillah" : "surah-name",
+        chapter: nextChapter,
+      });
+    }
+
+    return rows;
+  }
+
   /* the page's decorations, decoded once and kept, so the page appears complete instead of piece by piece */
   var ART = ["q-frame", "q-cart", "q-medal", "q-end", "q-rope", "q-bar"];
   var artJob = null;
@@ -1033,6 +1229,13 @@ var Quran = (function () {
     allReciters: allReciters,
     tajweedTexts: tajweedTexts,
     appendTajweedMarkup: appendTajweedMarkup,
+    tajweedFontFace: tajweedFontFace,
+    tajweedPageData: tajweedPageData,
+    qfSurahNameFont: qfSurahNameFont,
+    tajweedPageForVerse: tajweedPageForVerse,
+    tajweedPageRows: tajweedPageRows,
+    loadTajweedPage: loadTajweedPage,
+    tajweedLookup: tajweedLookup,
     hafsText: hafsText,
     BASMALA_HAFS: BASMALA_HAFS,
     BASMALA: BASMALA,
@@ -1229,6 +1432,146 @@ var Quran = (function () {
       h("i", { class: "arab" }),
     ]);
   }
+  function buildTajweedPage(pageData, chapterList) {
+    return Promise.all([
+      Quran.qfSurahNameFont(),
+      Quran.tajweedPageData(1),
+      Quran.tajweedFontFace(1),
+    ]).then(function (assets) {
+      var nameFont = assets[0];
+      var basmalaData = assets[1];
+      var basmalaFont = assets[2];
+
+      document.fonts.add(nameFont);
+      document.fonts.add(basmalaFont);
+
+      if (pageData.font) document.fonts.add(pageData.font);
+
+      var rows = Quran.tajweedPageRows(
+        { verses: pageData.verses },
+        pageData.page,
+        chapterList,
+      );
+
+      var pageEl = h("div", {
+        class: "qcf-tajweed-page",
+        dir: "rtl",
+        "data-page": pageData.page,
+      });
+      pageEl._verseEls = {};
+      pageEl._wordEls = {};
+      rows.forEach(function (row) {
+        var line = h("div", {
+          class: "qcf-tajweed-line qcf-row-" + row.type,
+          "data-line": row.line,
+        });
+        if (row.type === "surah-name" || row.type === "bismillah") {
+          line.style.cssText =
+            "width:100%;display:flex;justify-content:center;" +
+            "align-items:center;text-align:center;";
+        }
+
+        if (row.type === "words") {
+          var currentVerseKey = null;
+          var currentVerseEl = null;
+          row.words.forEach(function (item, index) {
+            var word = item.word;
+            var verseKey = item.verseKey;
+
+            if (verseKey !== currentVerseKey) {
+              if (index) line.appendChild(document.createTextNode(" "));
+
+              currentVerseKey = verseKey;
+              currentVerseEl = h("span", {
+                class: "qcf-tajweed-ayah",
+                "data-verse-key": verseKey,
+              });
+
+              if (!pageEl._verseEls[verseKey]) {
+                pageEl._verseEls[verseKey] = [];
+                pageEl._wordEls[verseKey] = {};
+              }
+
+              pageEl._verseEls[verseKey].push(currentVerseEl);
+              line.appendChild(currentVerseEl);
+            } else {
+              currentVerseEl.appendChild(document.createTextNode(" "));
+            }
+
+            var glyphEl = h("span", {
+              class: "qcf-tajweed-word",
+              text: word.code_v2 || "",
+              style: {
+                fontFamily: "qpctajweedv4p" + word.page_number,
+              },
+            });
+
+            glyphEl.setAttribute("data-verse-key", verseKey);
+            glyphEl.setAttribute("data-position", word.position);
+            glyphEl.setAttribute("data-word-type", word.char_type_name || "");
+
+            pageEl._wordEls[verseKey][word.position] = glyphEl;
+            currentVerseEl.appendChild(glyphEl);
+          });
+        } else if (row.type === "surah-name") {
+          line.appendChild(
+            h("span", {
+              class: "qcf-surah-label",
+              text: String(row.chapter).padStart(3, "0"),
+            }),
+          );
+        } else if (row.type === "bismillah") {
+          var firstVerse = (basmalaData.verses || []).filter(function (verse) {
+            return verse.verse_key === "1:1";
+          })[0];
+
+          if (firstVerse) {
+            firstVerse.words
+              .filter(function (word) {
+                return word.char_type_name === "word";
+              })
+              .forEach(function (word, index) {
+                if (index) line.appendChild(document.createTextNode(" "));
+                line.appendChild(
+                  h("span", {
+                    class: "qcf-bismillah-word",
+                    text: word.code_v2 || "",
+                    style: { fontFamily: "qpctajweedv4p1" },
+                  }),
+                );
+              });
+          }
+        }
+
+        pageEl.appendChild(line);
+      });
+
+      return pageEl;
+    });
+  }
+  function setTajweedHighlight(pageEl, verseKey, wordPosition) {
+    if (!pageEl || !pageEl._verseEls || !pageEl._wordEls) return;
+
+    pageEl
+      .querySelectorAll(
+        ".qcf-tajweed-word.qcf-ayah-active, " +
+          ".qcf-tajweed-word.qcf-word-active",
+      )
+      .forEach(function (glyph) {
+        glyph.classList.remove("qcf-ayah-active", "qcf-word-active");
+      });
+
+    var verseGlyphs = pageEl._verseEls[verseKey] || [];
+    verseGlyphs.forEach(function (glyph) {
+      glyph.classList.add("qcf-ayah-active");
+    });
+
+    var wordGlyph =
+      pageEl._wordEls[verseKey] && pageEl._wordEls[verseKey][wordPosition];
+
+    if (wordGlyph) wordGlyph.classList.add("qcf-word-active");
+  }
+
   var JUZ = [
     "الأول",
     "الثاني",
@@ -1321,10 +1664,96 @@ var Quran = (function () {
         Quran.decorations(),
         Quran.allReciters(),
         prefs.tajweed ? Quran.tajweedTexts(ch) : Promise.resolve(null),
+        prefs.tajweed
+          ? Quran.tajweedPageForVerse(ch, params.ayah || 1).then(
+              function (pageData) {
+                return Quran.tajweedFontFace(pageData.page).then(
+                  function (font) {
+                    var pageInfo = {
+                      page: pageData.page,
+                      verses: pageData.verses,
+                      font: font,
+                    };
+
+                    return Quran.chapters().then(function (chapterList) {
+                      return buildTajweedPage(pageInfo, chapterList).then(
+                        function (pageEl) {
+                          pageInfo.pageEl = pageEl;
+                          return pageInfo;
+                        },
+                      );
+                    });
+                  },
+                );
+              },
+            )
+          : Promise.resolve(null),
       ])
         .then(function (r) {
           rec = Quran.reciter();
           var tajweedByVerse = r[4];
+          var tajweedPage = r[5];
+
+          if (tajweedPage) {
+            document.fonts.add(tajweedPage.font);
+          }
+          var tajweedPageJobs = {};
+
+          if (tajweedPage) {
+            tajweedPageJobs[tajweedPage.page] = Promise.resolve(tajweedPage);
+          }
+
+          function prepareTajweedPage(pageNumber) {
+            pageNumber = Number(pageNumber);
+
+            if (pageNumber < 1 || pageNumber > 604) {
+              return Promise.reject(
+                new Error("Invalid Tajweed page: " + pageNumber),
+              );
+            }
+
+            if (tajweedPageJobs[pageNumber]) {
+              return tajweedPageJobs[pageNumber];
+            }
+            tajweedPageJobs[pageNumber] = Promise.all([
+              Quran.tajweedPageData(pageNumber),
+              Quran.tajweedFontFace(pageNumber),
+              Quran.chapters(),
+            ])
+              .then(function (results) {
+                var pageInfo = {
+                  page: pageNumber,
+                  verses: results[0].verses || [],
+                  font: results[1],
+                  chapters: results[2],
+                };
+
+                document.fonts.add(pageInfo.font);
+
+                return buildTajweedPage(pageInfo, pageInfo.chapters).then(
+                  function (pageEl) {
+                    pageEl.classList.add("qcf-live-page");
+                    pageInfo.pageEl = pageEl;
+                    return pageInfo;
+                  },
+                );
+              })
+              .catch(function (error) {
+                delete tajweedPageJobs[pageNumber];
+                throw error;
+              });
+
+            return tajweedPageJobs[pageNumber];
+          }
+          function preloadNextTajweedPage() {
+            if (!tajweedPage || tajweedPage.page >= 604) return;
+
+            prepareTajweedPage(tajweedPage.page + 1).catch(function (error) {
+              console.warn("Could not preload the next Tajweed page:", error);
+            });
+          }
+
+          preloadNextTajweedPage();
           var info = r[0][ch - 1],
             verses = r[1][0],
             fonts = r[1][1],
@@ -1333,6 +1762,7 @@ var Quran = (function () {
           root.classList.toggle("qpc", !!fontVer);
           var hafs = !fontVer && Quran.hafsText(); // older TVs: the "Mushaf Hafs" text font
           root.classList.toggle("hafs", hafs);
+          root.classList.toggle("tajweed-v4", !!tajweedPage);
           scroller.innerHTML = "";
           topSura.textContent = "سورة " + info.ar;
           scroller.style.fontSize = prefs.qsize + "px";
@@ -1436,6 +1866,17 @@ var Quran = (function () {
           scroller.appendChild(hlBack);
           scroller.appendChild(track);
           scroller.appendChild(hlFront);
+          var tajweedViewport = null;
+
+          if (tajweedPage && tajweedPage.pageEl) {
+            tajweedViewport = h("div", {
+              class: "qcf-live-viewport",
+            });
+
+            tajweedPage.pageEl.classList.add("qcf-live-page");
+            tajweedViewport.appendChild(tajweedPage.pageEl);
+            scroller.appendChild(tajweedViewport);
+          }
           var hlWord = h("span", { class: "hlw" });
           hlWord.style.display = "none";
           hlFront.appendChild(hlWord);
@@ -1456,8 +1897,32 @@ var Quran = (function () {
               };
             });
           }
+          function setTajweedHighlight(pageEl, verseKey, wordPosition) {
+            if (!pageEl || !pageEl._verseEls || !pageEl._wordEls) return;
+
+            pageEl
+              .querySelectorAll(
+                ".qcf-tajweed-ayah.qcf-ayah-active, " +
+                  ".qcf-tajweed-word.qcf-word-active",
+              )
+              .forEach(function (glyph) {
+                glyph.classList.remove("qcf-ayah-active", "qcf-word-active");
+              });
+
+            var verseGlyphs = pageEl._verseEls[verseKey] || [];
+            verseGlyphs.forEach(function (glyph) {
+              glyph.classList.add("qcf-ayah-active");
+            });
+
+            var wordGlyph =
+              pageEl._wordEls[verseKey] &&
+              pageEl._wordEls[verseKey][wordPosition];
+
+            if (wordGlyph) wordGlyph.classList.add("qcf-word-active");
+          }
           function drawAyahHL(el) {
             hlAyahEl = el;
+
             while (hlBack.firstChild) hlBack.removeChild(hlBack.firstChild);
             if (!el) return;
             relRects(el).forEach(function (r) {
@@ -1477,6 +1942,7 @@ var Quran = (function () {
           }
           function drawWordHL(we) {
             hlWordEl = we;
+
             var r = we && relRects(we)[0];
             if (!r) {
               hlWord.style.display = "none";
@@ -1691,6 +2157,8 @@ var Quran = (function () {
 
           var curAyah = 0,
             curWord = null,
+            curTajweedWord = null,
+            curTajweedLine = null,
             timing = null,
             endTimer = null;
           function setWhere() {
@@ -1784,23 +2252,153 @@ var Quran = (function () {
           }
           function markAyah(n, noSave) {
             if (n === curAyah) return;
+
             curAyah = n;
+
             if (pageOf[n] && self._needPage) self._needPage(pageOf[n].page);
+
+            if (tajweedPage && tajweedPage.pageEl) {
+              var verseKey = ch + ":" + n;
+
+              function showTajweedVerse() {
+                setTajweedHighlight(tajweedPage.pageEl, verseKey, null);
+
+                var verseParts = tajweedPage.pageEl._verseEls[verseKey] || [];
+                var firstPart = verseParts[0];
+
+                if (firstPart && firstPart.scrollIntoView) {
+                  firstPart.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                    inline: "nearest",
+                  });
+                }
+
+                setWhere();
+                if (n > 0 && !noSave) {
+                  Quran.setPref("last", { ch: ch, ayah: n });
+                }
+              }
+
+              if (tajweedPage.pageEl._verseEls[verseKey]) {
+                showTajweedVerse();
+              } else if (n > 0) {
+                var requestId = (self._tajweedPageRequest || 0) + 1;
+                self._tajweedPageRequest = requestId;
+
+                Quran.tajweedPageForVerse(ch, n).then(function (pageData) {
+                  return Promise.all([
+                    Quran.tajweedFontFace(pageData.page),
+                    Quran.chapters(),
+                  ]).then(function (results) {
+                    return {
+                      page: pageData.page,
+                      verses: pageData.verses,
+                      font: results[0],
+                      chapters: results[1],
+                    };
+                  });
+                });
+                Quran.tajweedPageForVerse(ch, n)
+                  .then(function (pageData) {
+                    return prepareTajweedPage(pageData.page);
+                  })
+                  .then(function (pageInfo) {
+                    // Ignore an older request if playback has already moved on.
+                    if (
+                      requestId !== self._tajweedPageRequest ||
+                      !tajweedViewport ||
+                      !tajweedPage.pageEl
+                    ) {
+                      return;
+                    }
+                    pageInfo.pageEl.classList.add("qcf-live-page");
+                    tajweedViewport.replaceChild(
+                      pageInfo.pageEl,
+                      tajweedPage.pageEl,
+                    );
+                    tajweedPage = pageInfo;
+                    preloadNextTajweedPage();
+                    curTajweedWord = null;
+                    showTajweedVerse();
+                  })
+                  .catch(function (error) {
+                    console.error("Could not change Tajweed page:", error);
+                    App.toast("Could not load the next Tajweed page");
+                  });
+              }
+
+              return;
+            }
+
             if (ayahEls[n]) {
               keepVisible(ayahEls[n]);
               drawAyahHL(ayahEls[n]);
             } else if (n === 0) {
               showFrom(0);
               drawAyahHL(basmala);
-            } else drawAyahHL(null);
+            } else {
+              drawAyahHL(null);
+            }
+
             setWhere();
             if (n > 0 && !noSave) Quran.setPref("last", { ch: ch, ayah: n });
           }
           function markWord(p) {
             var we = (wordEls[curAyah] || {})[p] || null;
+
+            if (tajweedPage && tajweedPage.pageEl) {
+              var verseKey = ch + ":" + curAyah;
+              var tajweedWord =
+                tajweedPage.pageEl._wordEls[verseKey] &&
+                tajweedPage.pageEl._wordEls[verseKey][p];
+
+              if (tajweedWord === curTajweedWord) return;
+              curTajweedWord = tajweedWord || null;
+
+              setTajweedHighlight(
+                tajweedPage.pageEl,
+                verseKey,
+                tajweedWord ? p : null,
+              );
+
+              // A null word is valid when playback has no active word.
+              if (tajweedWord) {
+                var lineEl = tajweedWord.parentElement;
+
+                while (
+                  lineEl &&
+                  !lineEl.classList.contains("qcf-tajweed-line")
+                ) {
+                  lineEl = lineEl.parentElement;
+                }
+
+                var lineNumber = lineEl && lineEl.getAttribute("data-line");
+
+                if (lineEl && lineNumber !== curTajweedLine) {
+                  curTajweedLine = lineNumber;
+
+                  var lineRect = lineEl.getBoundingClientRect();
+                  var areaRect = scroller.getBoundingClientRect();
+                  var targetTop =
+                    scroller.scrollTop +
+                    lineRect.top -
+                    areaRect.top -
+                    scroller.clientHeight * 0.35;
+
+                  scroller.scrollTo({
+                    top: Math.max(0, targetTop),
+                    behavior: "smooth",
+                  });
+                }
+              }
+
+              return;
+            }
+
             if (we === curWord) return;
             curWord = we;
-            // a verse that runs past the bottom line: turn the page when the recitation reaches the hidden part
+
             if (we) keepVisible(we);
             drawWordHL(we);
           }

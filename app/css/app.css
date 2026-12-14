@@ -972,3 +972,160 @@ html.phone .osd-bar { height: 14px; }
 .tajweed-rule.ghunnah {
   color: #FF7E1E !important;
 }
+.mushaf.tajweed-v4 .qcf-tajweed-page {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  direction: rtl;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-line {
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  direction: rtl;
+  white-space: nowrap;
+  font-size: inherit;
+  line-height: 1.5;
+}
+
+.mushaf.tajweed-v4 .qcf-row-words {
+  text-align: justify;
+  text-align-last: center;
+}
+
+.mushaf.tajweed-v4 .qcf-row-surah-name,
+.mushaf.tajweed-v4 .qcf-row-bismillah {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.mushaf.tajweed-v4 .qcf-surah-label {
+  display: inline-block;
+  font-family: qfSurahNames, serif;
+  font-size: clamp(30px, 5vh, 56px);
+}
+
+CSS .mushaf.tajweed-v4 .qcf-surah-label {
+  color: #111;
+}
+
+
+
+.mushaf.tajweed-v4 .qcf-tajweed-ayah.qcf-ayah-active {
+  background: rgba(232, 150, 140, 0.3);
+  border-radius: 5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-word.qcf-word-active {
+  background: rgba(194, 18, 26, 0.28);
+  border-radius: 5px;
+  outline: 1px solid rgba(194, 18, 26, 0.65);
+}
+
+/* QCF Tajweed V4 live page: scroll within one page */
+.mushaf.tajweed-v4 .mscroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.mushaf.tajweed-v4 .mtrack,
+.mushaf.tajweed-v4 .mhl {
+  display: none;
+}
+
+.mushaf.tajweed-v4 .qcf-live-viewport {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: 1.5vw;
+  direction: ltr;
+  width: 100%;
+  min-height: 100%;
+  overflow: visible;
+}
+
+.mushaf.tajweed-v4 .qcf-live-viewport::before {
+  content: "Tafsir";
+  grid-column: 1;
+  grid-row: 1;
+  padding: 1em;
+  border-right: 1px solid rgba(168, 37, 29, 0.35);
+  color: #555;
+  font: 1rem/1.6 sans-serif;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page {
+  grid-column: 2;
+  min-width: 0;
+}
+
+
+
+.mushaf.tajweed-v4 .qcf-live-page {
+  width: 100%;
+  min-height: 120vh;
+  display: flex;
+  flex-direction: column;
+  direction: rtl;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-tajweed-line {
+  width: 100%;
+  min-height: 16vh;
+  box-sizing: border-box;
+  direction: rtl;
+  white-space: nowrap;
+  font-size: clamp(58px, 5vh, 65px);
+  line-height: 1.9;
+  overflow-x: auto;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-row-words {
+  display: block;
+  text-align: center;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-row-surah-name,
+.mushaf.tajweed-v4 .qcf-live-page .qcf-row-bismillah {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-label {
+  color: #111;
+}
+
+.mushaf.tajweed-v4 .mscroll {
+  scrollbar-width: none;
+}
+
+.mushaf.tajweed-v4 .mscroll::-webkit-scrollbar {
+  display: none;
+}
+
+
+
+.mushaf.tajweed-v4 .qcf-tajweed-word.qcf-word-active {
+  background-color: rgba(226, 99, 105, 0.3);
+  /* Solid color so border-radius applies to it */
+  border-radius: 8px;
+  padding: 2px 4px;
+  outline: none;
+  box-shadow: none;
+
+  /* Ensures rounded edges work cleanly on Arabic/inline text */
+  display: inline-block;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
