@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   const tafsirId = String(req.query.tafsirId || "");
   const verseKey = String(req.query.verseKey || "");
   const pageNumber = String(req.query.pageNumber || ""); 
-  
+
 
   if (!/^\d+$/.test(tafsirId)) {
     return res.status(400).json({ error: "Provide a numeric tafsirId" });
@@ -34,12 +34,15 @@ export default async function handler(req, res) {
     ? "page_number=" + encodeURIComponent(pageNumber) + "&per_page=50"
     : "verse_key=" + encodeURIComponent(verseKey) + "&per_page=1";
 
+  const fields = "&fields=verse_key,text";
+
   try {
     const result = await getQfJson(
       "/content/api/v4/quran/tafsirs/" +
         encodeURIComponent(tafsirId) +
         "?" +
-        filter,
+        filter +
+        fields,
     );
 
     return res.status(200).json(result);
