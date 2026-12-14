@@ -1,4 +1,4 @@
-import { qf } from "../lib/qf-client.mjs";
+import { getQfJson } from "../lib/qf-client.mjs";
 
 export default {
   async fetch(request) {
