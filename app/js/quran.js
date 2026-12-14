@@ -343,6 +343,35 @@ var Quran = (function () {
       );
   }
 
+  var tajweedTextCache = {};
+
+  function tajweedTexts(chapter) {
+    if (tajweedTextCache[chapter]) {
+      return tajweedTextCache[chapter];
+    }
+
+    var url = QF_PROXY + "/tajweed?chapter=" + encodeURIComponent(chapter);
+
+    tajweedTextCache[chapter] = getJSON(url)
+      .then(function (data) {
+        var byVerse = {};
+
+        (data.verses || []).forEach(function (verse) {
+          if (verse && verse.verse_key && verse.text_uthmani_tajweed) {
+            byVerse[verse.verse_key] = verse.text_uthmani_tajweed;
+          }
+        });
+
+        return byVerse;
+      })
+      .catch(function (error) {
+        delete tajweedTextCache[chapter];
+        throw error;
+      });
+
+    return tajweedTextCache[chapter];
+  }
+
   /* ---------- saved settings: reciter, last position, repeat ---------- */
   /* syncMs: the highlight waits this long behind the audio clock. A TV plays sound a little after the page says
      it does (the audio path adds delay), so without it the lit word runs ahead of the voice. */
@@ -359,6 +388,7 @@ var Quran = (function () {
         qsize: 64,
         autoNext: true,
         repeat: false,
+        tajweed: false,
         last: null,
         syncMs: DEFAULT_SYNC,
       },
@@ -956,9 +986,53 @@ var Quran = (function () {
     return audio && isFinite(audio.duration) ? audio.duration * 1000 : 0;
   }
 
+  function appendTajweedMarkup(target, markup) {
+    var parsed = new DOMParser().parseFromString(
+      "<div>" + String(markup || "") + "</div>",
+      "text/html",
+    );
+
+    function copyChildren(source, destination) {
+      Array.prototype.forEach.call(source.childNodes, function (node) {
+        if (node.nodeType === 3) {
+          destination.appendChild(document.createTextNode(node.nodeValue));
+          return;
+        }
+
+        if (node.nodeType !== 1) return;
+
+        var tag = node.tagName.toLowerCase();
+        var className = node.getAttribute("class") || "";
+
+        if (tag === "tajweed" && /^[a-z_]+$/.test(className)) {
+          var rule = document.createElement("span");
+          rule.className = "tajweed-rule " + className;
+          copyChildren(node, rule);
+          destination.appendChild(rule);
+          return;
+        }
+
+        if (tag === "span" && className === "end") {
+          var end = document.createElement("span");
+          end.className = "end";
+          copyChildren(node, end);
+          destination.appendChild(end);
+          return;
+        }
+
+        // Ignore other markup, but preserve its text.
+        copyChildren(node, destination);
+      });
+    }
+
+    copyChildren(parsed.body.firstChild, target);
+  }
+
   return {
     RECITERS: RECITERS,
     allReciters: allReciters,
+    tajweedTexts: tajweedTexts,
+    appendTajweedMarkup: appendTajweedMarkup,
     hafsText: hafsText,
     BASMALA_HAFS: BASMALA_HAFS,
     BASMALA: BASMALA,
@@ -1246,9 +1320,11 @@ var Quran = (function () {
         }),
         Quran.decorations(),
         Quran.allReciters(),
+        prefs.tajweed ? Quran.tajweedTexts(ch) : Promise.resolve(null),
       ])
         .then(function (r) {
           rec = Quran.reciter();
+          var tajweedByVerse = r[4];
           var info = r[0][ch - 1],
             verses = r[1][0],
             fonts = r[1][1],
@@ -1291,45 +1367,57 @@ var Quran = (function () {
             var a = h("span", { class: "ayah" });
             wordEls[v.n] = {};
             pageOf[v.n] = v;
-            v.words.forEach(function (w) {
-              var glyph = fontVer && w.g && w.gp && fonts.loaded[w.gp];
-              var later = fontVer && w.g && w.gp && !glyph; // its page font is still on the way
-              if (w.end) {
-                // the verse number never starts a line on its own: it stays joined to the verse's last word
-                if (a.lastChild && a.lastChild.nodeType === 3)
-                  a.lastChild.nodeValue = " ";
-                // the mushaf font has its own verse-end ornament; otherwise our rosette with the number
-                // older TVs: the "Mushaf Hafs" font draws the verse rosette around the number itself
-                var ee = glyph
+            var tajweedMarkup =
+              tajweedByVerse && tajweedByVerse[ch + ":" + v.n];
+
+            if (prefs.tajweed && tajweedMarkup) {
+              a.classList.add("tajweed-ayah");
+              Quran.appendTajweedMarkup(a, tajweedMarkup);
+            } else {
+              v.words.forEach(function (w) {
+                var glyph = fontVer && w.g && w.gp && fonts.loaded[w.gp];
+                var later = fontVer && w.g && w.gp && !glyph; // its page font is still on the way
+                if (w.end) {
+                  // the verse number never starts a line on its own: it stays joined to the verse's last word
+                  if (a.lastChild && a.lastChild.nodeType === 3)
+                    a.lastChild.nodeValue = " ";
+                  // the mushaf font has its own verse-end ornament; otherwise our rosette with the number
+                  // older TVs: the "Mushaf Hafs" font draws the verse rosette around the number itself
+                  var ee = glyph
+                    ? h("span", {
+                        class: "end g",
+                        text: w.g,
+                        style: { fontFamily: "qpc" + fontVer + "p" + w.gp },
+                      })
+                    : hafs
+                      ? h("span", { class: "end h", text: w.t })
+                      : h("span", { class: "end" }, [h("b", { text: w.t })]);
+                  if (later)
+                    (pending[w.gp] = pending[w.gp] || []).push({
+                      el: ee,
+                      w: w,
+                    });
+                  a.appendChild(ee);
+                  return;
+                }
+                var we = glyph
                   ? h("span", {
-                      class: "end g",
+                      class: "w" + (isAllah(w.t) ? " allah" : ""),
                       text: w.g,
                       style: { fontFamily: "qpc" + fontVer + "p" + w.gp },
                     })
-                  : hafs
-                    ? h("span", { class: "end h", text: w.t })
-                    : h("span", { class: "end" }, [h("b", { text: w.t })]);
+                  : h("span", {
+                      class: "w" + (isAllah(w.t) ? " allah" : ""),
+                      text: w.t,
+                    });
                 if (later)
-                  (pending[w.gp] = pending[w.gp] || []).push({ el: ee, w: w });
-                a.appendChild(ee);
-                return;
-              }
-              var we = glyph
-                ? h("span", {
-                    class: "w" + (isAllah(w.t) ? " allah" : ""),
-                    text: w.g,
-                    style: { fontFamily: "qpc" + fontVer + "p" + w.gp },
-                  })
-                : h("span", {
-                    class: "w" + (isAllah(w.t) ? " allah" : ""),
-                    text: w.t,
-                  });
-              if (later)
-                (pending[w.gp] = pending[w.gp] || []).push({ el: we, w: w });
-              wordEls[v.n][w.p] = we;
-              a.appendChild(we);
-              a.appendChild(document.createTextNode(" "));
-            });
+                  (pending[w.gp] = pending[w.gp] || []).push({ el: we, w: w });
+                wordEls[v.n][w.p] = we;
+                a.appendChild(we);
+                a.appendChild(document.createTextNode(" "));
+              });
+            }
+
             ayahEls[v.n] = a;
             // Al-Fatiha: the basmala is its verse 1 — on its own line, centred, as in the printed mushaf
             if (info.id === 1 && v.n === 1) a.className += " basm-line";
@@ -1957,6 +2045,11 @@ var Quran = (function () {
       { label: "Reciter", value: Quran.reciterName(Quran.reciter()), a: "rec" },
       { label: "Text size", value: String(p.qsize), a: "size" },
       {
+        label: "Tajweed colors",
+        value: p.tajweed ? "On" : "Off",
+        a: "tajweed",
+      },
+      {
         label: "Repeat the current verse",
         value: p.repeat ? "On" : "Off",
         a: "repeat",
@@ -1974,6 +2067,10 @@ var Quran = (function () {
         pickReciter().then(function (r) {
           if (r) redraw();
         });
+      if (it.a === "tajweed") {
+        Quran.setPref("tajweed", !p.tajweed);
+        redraw();
+      }
       if (it.a === "size")
         App.menu(
           "Text size",

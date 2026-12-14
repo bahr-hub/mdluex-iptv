@@ -689,6 +689,7 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 .mflow .ayah.cur { background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
 .mflow .w { border-radius: 8px; transition: color .12s ease, background-color .12s ease; }
 .mflow .w.allah { color: #c4121a; }
+
 /* the word being recited: bold and coloured (strokes thickened, so the line never re-flows) */
 .mflow .w.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
 .mflow .w.allah.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
@@ -916,3 +917,58 @@ html.phone #av-player, html.phone #html5-player { width: 100%; height: 100%; }
 /* touch: a taller invisible strip around the timeline so a finger can grab it */
 html.touch .osd-bar:before { content: ''; position: absolute; left: 0; right: 0; top: -26px; bottom: -26px; }
 html.phone .osd-bar { height: 14px; }
+/* Quran Foundation Tajweed markup colors */
+.tajweed-rule.ham_wasl,
+.tajweed-rule.slnt,
+.tajweed-rule.laam_shamsiyah {
+  color: #AAAAAA !important;
+}
+
+.tajweed-rule.madda_normal {
+  color: #537FFF !important;
+}
+
+.tajweed-rule.madda_permissible {
+  color: #4050FF !important;
+}
+
+.tajweed-rule.madda_necessary {
+  color: #000EBC !important;
+}
+
+.tajweed-rule.madda_obligatory,
+.tajweed-rule.madda_obligatory_mottasel,
+.tajweed-rule.madda_obligatory_monfasel {
+  color: #2144C1 !important;
+}
+
+.tajweed-rule.qalaqah {
+  color: #DD0008 !important;
+}
+
+.tajweed-rule.ikhafa_shafawi {
+  color: #D500B7 !important;
+}
+
+.tajweed-rule.ikhafa {
+  color: #9400A8 !important;
+}
+
+.tajweed-rule.iqlab {
+  color: #26BFFD !important;
+}
+
+.tajweed-rule.idgham_shafawi,
+.tajweed-rule.idgham_ghunnah,
+.tajweed-rule.idgham_wo_ghunnah {
+  color: #169200 !important;
+}
+
+.tajweed-rule.idgham_mutajanisayn,
+.tajweed-rule.idgham_mutaqaribayn {
+  color: #A1A1A1 !important;
+}
+
+.tajweed-rule.ghunnah {
+  color: #FF7E1E !important;
+}
