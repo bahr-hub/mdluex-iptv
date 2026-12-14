@@ -7,6 +7,51 @@ var Quran = (function () {
   var qfReciters = null;
   var qfRecitersLoading = null;
 
+  var tafsirCatalogCache = null;
+
+  function loadTafsirCatalogs() {
+    if (tafsirCatalogCache) return tafsirCatalogCache;
+
+    tafsirCatalogCache = Promise.all([
+      getJSON(QF_PROXY + "/tafsirs?language=ar"),
+      getJSON(QF_PROXY + "/tafsirs?language=en"),
+    ])
+      .then(function (results) {
+        var arabicRecords = (results[0].tafsirs || []).filter(function (item) {
+          return String(item.language_name || "").toLowerCase() === "arabic";
+        });
+
+        var englishRecords = (results[1].tafsirs || []).filter(function (item) {
+          return String(item.language_name || "").toLowerCase() === "english";
+        });
+
+        return {
+          arabic: arabicRecords,
+          english: englishRecords,
+        };
+      })
+      .catch(function (error) {
+        // Let a later attempt retry if the request failed.
+        tafsirCatalogCache = null;
+        throw error;
+      });
+
+    return tafsirCatalogCache;
+  }
+  function tafsirLabel(item, displayLanguage) {
+    var translated = item.translated_name;
+
+    if (
+      translated &&
+      String(translated.language_name || "").toLowerCase() ===
+        displayLanguage &&
+      translated.name
+    ) {
+      return translated.name;
+    }
+
+    return item.name || item.slug || String(item.id);
+  }
   function loadQfReciters() {
     if (qfReciters) return Promise.resolve(qfReciters);
     if (qfRecitersLoading) return qfRecitersLoading;
