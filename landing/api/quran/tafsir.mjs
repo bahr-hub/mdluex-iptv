@@ -11,7 +11,8 @@ export default async function handler(req, res) {
 
   const tafsirId = String(req.query.tafsirId || "");
   const verseKey = String(req.query.verseKey || "");
-  const pageNumber = String(req.query.pageNumber || "");
+  const pageNumber = String(req.query.pageNumber || ""); 
+  
 
   if (!/^\d+$/.test(tafsirId)) {
     return res.status(400).json({ error: "Provide a numeric tafsirId" });
