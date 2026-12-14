@@ -23,7 +23,7 @@ export default async function handler(req, res) {
 
   try {
     const result = await getQfJson(
-      `/content/api/v4/chapter_recitations/${encodeURIComponent(reciterId)}`,
+      `/content/api/v4/chapter_recitations/${encodeURIComponent(reciterId)}/${encodeURIComponent(chapter)}?segments=true`,
     );
 
     return res.status(200).json(result);
