@@ -2,195 +2,370 @@
    exactly as printed) that plays a recitation and highlights the verse and the word being recited, in real time.
    Text, page layout, recitations and word timings come from the free Quran.com API. */
 var Quran = (function () {
-  /*var API = 'https://api.quran.com/api/v4';*/
+  var API = "https://api.quran.com/api/v4";
+  var QF_PROXY = "https://mdluex-iptvs.vercel.app/api/quran";
+  var qfReciters = null;
+  var qfRecitersLoading = null;
+
+  function loadQfReciters() {
+    if (qfReciters) return Promise.resolve(qfReciters);
+    if (qfRecitersLoading) return qfRecitersLoading;
+
+    qfRecitersLoading = getJSON(QF_PROXY + "/reciters")
+      .then(function (data) {
+        var list = data && Array.isArray(data.reciters) ? data.reciters : [];
+
+        qfReciters = list
+          .filter(function (r) {
+            return r && Number.isFinite(Number(r.id));
+          })
+          .map(function (r) {
+            var translated = r.translated_name || {};
+            var arabicName =
+              translated.language_name === "arabic" && translated.name
+                ? translated.name
+                : r.name;
+
+            return {
+              id: Number(r.id),
+              ar: arabicName || r.name,
+              en: r.name || arabicName,
+              style: r.style && r.style.name ? r.style.name : "",
+            };
+          });
+
+        if (!qfReciters.length) {
+          throw new Error("Quran Foundation returned no reciters");
+        }
+
+        return qfReciters;
+      })
+      .catch(function (error) {
+        qfRecitersLoading = null;
+        throw error;
+      });
+
+    return qfRecitersLoading;
+  }
   var chapterRecitersCache = null;
 
-function chapterReciters() {
-  if (chapterRecitersCache) {
-    return Promise.resolve(chapterRecitersCache);
+  function chapterReciters() {
+    if (chapterRecitersCache) {
+      return Promise.resolve(chapterRecitersCache);
+    }
+
+    return getJSON(API + "/resources/chapter_reciters?language=ar").then(
+      function (data) {
+        chapterRecitersCache = data.reciters || [];
+        return chapterRecitersCache;
+      },
+    );
   }
 
-  return getJSON(API + "/resources/chapter_reciters?language=ar").then(
-    function (data) {
-      chapterRecitersCache = data.reciters || [];
-      return chapterRecitersCache;
-    },
-  );
-}
-var selectedReciter = localStorage.getItem("quran_reciter") || "6";
-/* reciters with word-by-word timings on Quran.com (each word lights up). k: the name and style used to spot the
+  /* reciters with word-by-word timings on Quran.com (each word lights up). k: the name and style used to spot the
      same recording on mp3quran.net (m = murattal, j = mujawwad, t = teacher; others have no twin there) */
-var RECITERS = [
-  {
-    id: 6,
-    ar: "محمود خليل الحصري",
-    en: "Mahmoud Khalil Al-Husary",
-    k: "محمود خليل الحصري|m",
-  },
-  {
-    id: 2,
-    ar: "عبد الباسط عبد الصمد (مرتل)",
-    en: "Abdul Basit (Murattal)",
-    k: "عبد الباسط عبد الصمد|m",
-  },
-  {
-    id: 1,
-    ar: "عبد الباسط عبد الصمد (مجود)",
-    en: "Abdul Basit (Mujawwad)",
-    k: "عبد الباسط عبد الصمد|j",
-  },
-  {
-    id: 12,
-    ar: "محمود خليل الحصري (المعلم)",
-    en: "Al-Husary (Teacher)",
-    k: "محمود خليل الحصري|t",
-  },
-  {
-    id: 9,
-    ar: "محمد صديق المنشاوي",
-    en: "Muhammad Siddiq Al-Minshawi",
-    k: "محمد صديق المنشاوي|m",
-  },
-  {
-    id: 3,
-    ar: "عبد الرحمن السديس",
-    en: "Abdur-Rahman As-Sudais",
-    k: "عبد الرحمن السديس|m",
-  },
-  { id: 10, ar: "سعود الشريم", en: "Saud Ash-Shuraym", k: "سعود الشريم|m" },
-  {
-    id: 4,
-    ar: "أبو بكر الشاطري",
-    en: "Abu Bakr Al-Shatri",
-    k: "أبو بكر الشاطري|m",
-  },
-  { id: 5, ar: "هاني الرفاعي", en: "Hani Ar-Rifai", k: "هاني الرفاعي|m" },
-  { id: 97, ar: "ياسر الدوسري", en: "Yasser Al-Dosari", k: "ياسر الدوسري|m" },
-  {
-    id: 161,
-    ar: "خليفة الطنيجي",
-    en: "Khalifa Al-Tunaiji",
-    k: "خليفة الطنيجي|m",
-  },
-  {
-    id: 173,
-    ar: "مشاري راشد العفاسي (تسجيل آخر)",
-    en: "Mishari Alafasy (another recording)",
-  },
-  {
-    id: 168,
-    ar: "محمد صديق المنشاوي (مع الأطفال)",
-    en: "Al-Minshawi (with children)",
-  },
-];
+  var RECITERS = [
+    {
+      id: 6,
+      ar: "محمود خليل الحصري",
+      en: "Mahmoud Khalil Al-Husary",
+      k: "محمود خليل الحصري|m",
+    },
+    {
+      id: 2,
+      ar: "عبد الباسط عبد الصمد (مرتل)",
+      en: "Abdul Basit (Murattal)",
+      k: "عبد الباسط عبد الصمد|m",
+    },
+    {
+      id: 1,
+      ar: "عبد الباسط عبد الصمد (مجود)",
+      en: "Abdul Basit (Mujawwad)",
+      k: "عبد الباسط عبد الصمد|j",
+    },
+    {
+      id: 12,
+      ar: "محمود خليل الحصري (المعلم)",
+      en: "Al-Husary (Teacher)",
+      k: "محمود خليل الحصري|t",
+    },
+    {
+      id: 9,
+      ar: "محمد صديق المنشاوي",
+      en: "Muhammad Siddiq Al-Minshawi",
+      k: "محمد صديق المنشاوي|m",
+    },
+    {
+      id: 3,
+      ar: "عبد الرحمن السديس",
+      en: "Abdur-Rahman As-Sudais",
+      k: "عبد الرحمن السديس|m",
+    },
+    { id: 10, ar: "سعود الشريم", en: "Saud Ash-Shuraym", k: "سعود الشريم|m" },
+    {
+      id: 4,
+      ar: "أبو بكر الشاطري",
+      en: "Abu Bakr Al-Shatri",
+      k: "أبو بكر الشاطري|m",
+    },
+    { id: 5, ar: "هاني الرفاعي", en: "Hani Ar-Rifai", k: "هاني الرفاعي|m" },
+    { id: 97, ar: "ياسر الدوسري", en: "Yasser Al-Dosari", k: "ياسر الدوسري|m" },
+    {
+      id: 161,
+      ar: "خليفة الطنيجي",
+      en: "Khalifa Al-Tunaiji",
+      k: "خليفة الطنيجي|m",
+    },
+    {
+      id: 173,
+      ar: "مشاري راشد العفاسي (تسجيل آخر)",
+      en: "Mishari Alafasy (another recording)",
+    },
+    {
+      id: 168,
+      ar: "محمد صديق المنشاوي (مع الأطفال)",
+      en: "Al-Minshawi (with children)",
+    },
+  ];
   /* Every other Hafs reciter on mp3quran.net (other readings are left out: the page shows the Hafs text). Whole-surah
      recordings; most come with the time of every verse, so the verse lights up (ids "m" + their timing id), the
      rest play without highlighting (ids "u" + recording id). A recording that is also one of Quran.com's reciters
      above is not listed again: that reciter is used instead, with its word highlighting. Kept for a week. */
-  var MP3Q = 'https://mp3quran.net/api/v3', MORE_KEY = 'mdx-qreciters-v3', MORE_TTL = 7 * 864e5;
-  var more = null, moreAt = 0, moreLoading = null;
+  var MP3Q = "https://mp3quran.net/api/v3",
+    MORE_KEY = "mdx-qreciters-v3",
+    MORE_TTL = 7 * 864e5;
+  var more = null,
+    moreAt = 0,
+    moreLoading = null;
   function readMore() {
-    if (!more) try { var c = JSON.parse(localStorage.getItem(MORE_KEY) || 'null'); if (c && c.list) { more = c; moreAt = c.t; } } catch (e) {}
+    if (!more)
+      try {
+        var c = JSON.parse(localStorage.getItem(MORE_KEY) || "null");
+        if (c && c.list) {
+          more = c;
+          moreAt = c.t;
+        }
+      } catch (e) {}
     return more ? more.list : [];
   }
-  function srv(u) { return String(u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''); }
+  function srv(u) {
+    return String(u || "")
+      .toLowerCase()
+      .replace(/^https?:\/\/(www\.)?/, "")
+      .replace(/\/+$/, "");
+  }
   /* a reciter's name in comparable form: no vowel signs, one spelling of alef / ya / ta marbuta, no titles */
   function nameKey(s) {
-    s = String(s || '').replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-      .replace(/\(.*?\)/g, ' ').replace(/(^|\s)(الشيخ|شيخ|القارئ)(?=\s)/g, ' ').replace(/عبد\s+/g, 'عبد').replace(/ابو\s+/g, 'ابو');
+    s = String(s || "")
+      .replace(/[ً-ٰٟـ]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/\(.*?\)/g, " ")
+      .replace(/(^|\s)(الشيخ|شيخ|القارئ)(?=\s)/g, " ")
+      .replace(/عبد\s+/g, "عبد")
+      .replace(/ابو\s+/g, "ابو");
     return s.split(/\s+/).filter(Boolean);
   }
   function sameName(a, b) {
-    a = nameKey(a); b = nameKey(b);
-    return !!(a.length && b.length && (a.join('') === b.join('') || (a[0] === b[0] && a[a.length - 1] === b[b.length - 1])));
+    a = nameKey(a);
+    b = nameKey(b);
+    return !!(
+      a.length &&
+      b.length &&
+      (a.join("") === b.join("") ||
+        (a[0] === b[0] && a[a.length - 1] === b[b.length - 1]))
+    );
   }
   function styleOf(moshafName) {
-    var s = String(moshafName || '');
-    return /مجود/.test(s) ? 'j' : /معلم/.test(s) ? 't' : /- *مرتل *$/.test(s) ? 'm' : '';   // other recordings (a year, a place…) stay apart
+    var s = String(moshafName || "");
+    return /مجود/.test(s)
+      ? "j"
+      : /معلم/.test(s)
+        ? "t"
+        : /- *مرتل *$/.test(s)
+          ? "m"
+          : ""; // other recordings (a year, a place…) stay apart
   }
   function loadMore() {
     readMore();
-    if (more && Date.now() - moreAt < MORE_TTL) return Promise.resolve(more.list);
+    if (more && Date.now() - moreAt < MORE_TTL)
+      return Promise.resolve(more.list);
     if (moreLoading) return moreLoading;
-    moreLoading = Promise.all([getJSON(MP3Q + '/ayat_timing/reads'), getJSON(MP3Q + '/reciters?language=eng'), getJSON(MP3Q + '/reciters?language=ar')])
+    moreLoading = Promise.all([
+      getJSON(MP3Q + "/ayat_timing/reads"),
+      getJSON(MP3Q + "/reciters?language=eng"),
+      getJSON(MP3Q + "/reciters?language=ar"),
+    ])
       .then(function (r) {
-        var timed = {}, enBy = {};
-        (Array.isArray(r[0]) ? r[0] : []).forEach(function (x) { if (x && x.folder_url) timed[srv(x.folder_url)] = x.id; });
-        ((r[1] && r[1].reciters) || []).forEach(function (rc) {
-          (rc.moshaf || []).forEach(function (m) { enBy[srv(m.server)] = { name: String(rc.name || '').trim(), style: (String(m.name || '').split(' - ')[1] || '').trim() }; });
+        var timed = {},
+          enBy = {};
+        (Array.isArray(r[0]) ? r[0] : []).forEach(function (x) {
+          if (x && x.folder_url) timed[srv(x.folder_url)] = x.id;
         });
-        function label(name, style) { return style && !/murattal|مرتل/i.test(style) ? name + ' (' + style + ')' : name; }
-        var list = [], dup = {}, seen = {};
+        ((r[1] && r[1].reciters) || []).forEach(function (rc) {
+          (rc.moshaf || []).forEach(function (m) {
+            enBy[srv(m.server)] = {
+              name: String(rc.name || "").trim(),
+              style: (String(m.name || "").split(" - ")[1] || "").trim(),
+            };
+          });
+        });
+        function label(name, style) {
+          return style && !/murattal|مرتل/i.test(style)
+            ? name + " (" + style + ")"
+            : name;
+        }
+        var list = [],
+          dup = {},
+          seen = {};
         ((r[2] && r[2].reciters) || []).forEach(function (rc) {
           (rc.moshaf || []).forEach(function (m) {
-            if (!/حفص/.test(m.name || '') || !m.server) return;
-            var s = srv(m.server), read = timed[s], arName = String(rc.name || '').trim(), en = enBy[s] || {};
-            var id = read != null ? 'm' + read : 'u' + m.id, st = styleOf(m.name);
+            if (!/حفص/.test(m.name || "") || !m.server) return;
+            var s = srv(m.server),
+              read = timed[s],
+              arName = String(rc.name || "").trim(),
+              en = enBy[s] || {};
+            var id = read != null ? "m" + read : "u" + m.id,
+              st = styleOf(m.name);
             // the same recording as a Quran.com reciter: use that one (it lights up every word)
-            var twin = st && RECITERS.filter(function (w) { return w.k && w.k.split('|')[1] === st && sameName(w.k.split('|')[0], arName); })[0];
-            if (twin) { dup[id] = twin.id; return; }
-            var e = { id: id, ar: label(arName, (String(m.name || '').split(' - ')[1] || '').trim()), en: label(en.name || arName, en.style),
-              server: m.server.replace(/\/?$/, '/'), read: read != null ? read : null,
-              surahs: String(m.surah_list || '').split(',').length < 114 ? String(m.surah_list || '') : null };
-            e.same = nameKey(arName).join('') + '|' + (String(m.name || '').split(' - ').slice(1).join(' - ').replace(/\s+/g, ''));   // reciter + recording style
-            var key = e.same + '|' + (read != null ? 1 : 0);
-            if (seen[key]) return;   // listed twice by the site
+            var twin =
+              st &&
+              RECITERS.filter(function (w) {
+                return (
+                  w.k &&
+                  w.k.split("|")[1] === st &&
+                  sameName(w.k.split("|")[0], arName)
+                );
+              })[0];
+            if (twin) {
+              dup[id] = twin.id;
+              return;
+            }
+            var e = {
+              id: id,
+              ar: label(
+                arName,
+                (String(m.name || "").split(" - ")[1] || "").trim(),
+              ),
+              en: label(en.name || arName, en.style),
+              server: m.server.replace(/\/?$/, "/"),
+              read: read != null ? read : null,
+              surahs:
+                String(m.surah_list || "").split(",").length < 114
+                  ? String(m.surah_list || "")
+                  : null,
+            };
+            e.same =
+              nameKey(arName).join("") +
+              "|" +
+              String(m.name || "")
+                .split(" - ")
+                .slice(1)
+                .join(" - ")
+                .replace(/\s+/g, ""); // reciter + recording style
+            var key = e.same + "|" + (read != null ? 1 : 0);
+            if (seen[key]) return; // listed twice by the site
             seen[key] = 1;
             list.push(e);
           });
         });
         // a reciter with timings makes the same name without timings redundant
         var withTimes = {};
-        list.forEach(function (e) { if (e.read != null) withTimes[e.same] = e.id; });
+        list.forEach(function (e) {
+          if (e.read != null) withTimes[e.same] = e.id;
+        });
         list = list.filter(function (e) {
           var t = e.read == null && withTimes[e.same];
           if (t) dup[e.id] = t;
           return !t;
         });
-        if (!list.length) throw new Error('empty');
-        list.forEach(function (e) { delete e.same; });
-        more = { t: Date.now(), list: list, dup: dup }; moreAt = more.t;
-        try { localStorage.setItem(MORE_KEY, JSON.stringify(more)); } catch (e) {}
+        if (!list.length) throw new Error("empty");
+        list.forEach(function (e) {
+          delete e.same;
+        });
+        more = { t: Date.now(), list: list, dup: dup };
+        moreAt = more.t;
+        try {
+          localStorage.setItem(MORE_KEY, JSON.stringify(more));
+        } catch (e) {}
         return more.list;
-      }).catch(function () { return readMore(); })
-      .then(function (l) { moreLoading = null; return l; });
+      })
+      .catch(function () {
+        return readMore();
+      })
+      .then(function (l) {
+        moreLoading = null;
+        return l;
+      });
     return moreLoading;
   }
   /* every reciter in three groups: each word lights up (Quran.com), each verse lights up, no highlighting;
      inside a group in alphabetical order of the screen's language */
   function allReciters() {
-    return loadMore().then(function (l) {
-      var key = I18N.rtl ? 'ar' : 'en';
-      function by(a, b) { return a[key].localeCompare(b[key], key); }
-      return { words: RECITERS, verses: l.filter(function (r) { return r.read != null; }).sort(by), none: l.filter(function (r) { return r.read == null; }).sort(by) };
+  return loadQfReciters();
+}
+  function hasSurah(r, ch) {
+    return !r.surahs || ("," + r.surahs + ",").indexOf("," + ch + ",") >= 0;
+  }
+  var BASMALA = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+  var BASMALA_HAFS = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"; // the same in the QPC Hafs spelling (for the "Mushaf Hafs" font)
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function arNum(n) {
+    return String(n).replace(/\d/g, function (d) {
+      return AR_DIGITS[+d];
     });
   }
-  function hasSurah(r, ch) { return !r.surahs || (',' + r.surahs + ',').indexOf(',' + ch + ',') >= 0; }
-  var BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-  var BASMALA_HAFS = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';   // the same in the QPC Hafs spelling (for the "Mushaf Hafs" font)
-  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-  function arNum(n) { return String(n).replace(/\d/g, function (d) { return AR_DIGITS[+d]; }); }
 
   function getJSON(url, ms) {
-    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 15000);
+    var ctl =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    var t = setTimeout(function () {
+      if (ctl) ctl.abort();
+    }, ms || 15000);
     return fetch(url, { signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (x) { clearTimeout(t); return x; }, function () { clearTimeout(t); throw new Error(T('Could not load the Quran. Check the internet connection.')); });
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(
+        function (x) {
+          clearTimeout(t);
+          return x;
+        },
+        function () {
+          clearTimeout(t);
+          throw new Error(
+            T("Could not load the Quran. Check the internet connection."),
+          );
+        },
+      );
   }
 
   /* ---------- saved settings: reciter, last position, repeat ---------- */
   /* syncMs: the highlight waits this long behind the audio clock. A TV plays sound a little after the page says
      it does (the audio path adds delay), so without it the lit word runs ahead of the voice. */
-  var DEFAULT_SYNC = typeof Platform !== 'undefined' && Platform.name !== 'browser' && Platform.name !== 'pc' ? 300 : 100;
-  function prefs() { return Object.assign({ reciter: 7, qsize: 64, autoNext: true, repeat: false, last: null, syncMs: DEFAULT_SYNC }, Store.settings().quran || {}); }
+  var DEFAULT_SYNC =
+    typeof Platform !== "undefined" &&
+    Platform.name !== "browser" &&
+    Platform.name !== "pc"
+      ? 300
+      : 100;
+  function prefs() { return Object.assign({ reciter: 6, qsize: 64, autoNext: true, repeat: false, last: null, syncMs: DEFAULT_SYNC }, Store.settings().quran || {}); }
   function setPref(k, v) { var p = prefs(); p[k] = v; Store.setSetting('quran', p); return p; }
   function reciter(id) {
-    id = id || prefs().reciter;
-    var list = readMore();
-    if (more && more.dup && more.dup[id] != null) id = more.dup[id];   // the same recording with word highlighting
-    return RECITERS.concat(list).filter(function (r) { return r.id === id; })[0] || RECITERS[0];
+  id = id || prefs().reciter;
+
+  if (qfReciters) {
+    return qfReciters.filter(function (r) {
+      return r.id === Number(id);
+    })[0] || qfReciters[0];
   }
+
+  return RECITERS.filter(function (r) {
+    return r.id === Number(id);
+  })[0] || RECITERS[0];
+}
   function reciterName(r) { return I18N.rtl ? r.ar : r.en; }
 
   /* ---------- data ---------- */
@@ -539,17 +714,29 @@ var RECITERS = [
     }
   };
 
-  function pickReciter() {
-    var cur;
-    function items(list) { return list.map(function (r) { return { label: Quran.reciterName(r), id: r.id, checked: r.id === cur }; }); }
-    return Quran.allReciters().then(function (all) {
-      cur = Quran.reciter().id;   // (a reciter listed twice before is now its word-by-word twin)
-      var list = [{ head: 'Each word lights up' }].concat(items(all.words));
-      if (all.verses.length) list = list.concat([{ head: 'Each verse lights up' }], items(all.verses));
-      if (all.none.length) list = list.concat([{ head: 'No highlighting' }], items(all.none));
-      return App.menu(T('Reciter ({0})', all.words.length + all.verses.length + all.none.length), list, { cls: 'reciter-menu' });
-    }).then(function (it) { if (it) Quran.setPref('reciter', it.id); return it; });
-  }
+ function pickReciter() {
+  return Quran.allReciters().then(function (list) {
+    var currentId = Quran.reciter().id;
+
+    var items = list.map(function (r) {
+      var label = Quran.reciterName(r);
+      if (r.style) label += ' (' + r.style + ')';
+
+      return {
+        label: label,
+        id: r.id,
+        checked: r.id === currentId
+      };
+    });
+
+    return App.menu(T('Choose a reciter'), items, {
+      cls: 'reciter-menu'
+    });
+  }).then(function (item) {
+    if (item) Quran.setPref('reciter', item.id);
+    return item;
+  });
+}
 
   /* ---------- the reader: the whole surah as large, justified text filling the screen ---------- */
   function medal(label, n) { return h('div', { class: 'medal' }, [h('small', { text: label }), h('b', { text: Quran.arNum(n) })]); }
