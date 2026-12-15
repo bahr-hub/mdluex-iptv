@@ -913,8 +913,14 @@ var Quran = (function () {
               results[0].data &&
               results[0].data.files &&
               results[0].data.files.original,
-            ayahs = results[1] && results[1].data && results[1].data.ayahs,
-            wordRows = results[2] && results[2].data && results[2].data.words,
+            ayahs =
+              results[1] &&
+              results[1].data &&
+              results[1].data.ayahs,
+            wordRows =
+              results[2] &&
+              results[2].data &&
+              results[2].data.words,
             wordsByAyah = {};
 
           if (
@@ -2663,7 +2669,10 @@ var Quran = (function () {
             if (hold) {
               // The audio clock is shifted back by syncMs. Keep the chosen
               // verse until that adjusted clock reaches its actual start.
-              if ((ms < hold.from || ms >= hold.to) && Date.now() < hold.until)
+              if (
+                (ms < hold.from || ms >= hold.to) &&
+                Date.now() < hold.until
+              )
                 return;
               hold = null;
             }
