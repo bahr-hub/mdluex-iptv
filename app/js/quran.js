@@ -1446,6 +1446,7 @@ var Quran = (function () {
       });
       pageEl._verseEls = {};
       pageEl._wordEls = {};
+      pageEl._bismillahEls = {};
       rows.forEach(function (row) {
         var line = h("div", {
           class: "qcf-tajweed-line qcf-row-" + row.type,
@@ -1580,6 +1581,7 @@ var Quran = (function () {
           banner.appendChild(details);
           line.appendChild(banner);
         } else if (row.type === "bismillah") {
+          pageEl._bismillahEls[row.chapter] = line;
           var firstVerse = (basmalaData.verses || []).filter(function (verse) {
             return verse.verse_key === "1:1";
           })[0];
@@ -1729,7 +1731,10 @@ var Quran = (function () {
           rec = Quran.reciter();
           var tajweedByVerse = r[4];
           var tajweedPage = r[5],
-            tajweedScrollPage = null;
+            // The initially selected surah can start mid-page; subsequent
+            // page changes should begin at the top of their printed page.
+            tajweedScrollPage = tajweedPage ? tajweedPage.page : null,
+            tajweedInitialView = !!tajweedPage;
 
           if (tajweedPage) {
             document.fonts.add(tajweedPage.font);
@@ -2525,20 +2530,38 @@ var Quran = (function () {
 
                 var verseParts = tajweedPage.pageEl._verseEls[verseKey] || [];
                 var firstPart = verseParts[0];
+                var opening =
+                  n === 1 && tajweedPage.pageEl._bismillahEls
+                    ? tajweedPage.pageEl._bismillahEls[ch] || firstPart
+                    : firstPart;
                 var pageChanged = tajweedScrollPage !== tajweedPage.page;
 
                 if (pageChanged) {
-                  // A page turn starts at the top of the printed page. Centering
-                  // its first ayah clips the first row until playback reaches row 2.
                   tajweedScrollPage = tajweedPage.page;
-                  scroller.scrollTop = 0;
-                } else if (firstPart && firstPart.scrollIntoView) {
-                  firstPart.scrollIntoView({
-                    behavior: "smooth",
+                  var firstPageVerse =
+                    tajweedPage.pageEl.querySelector(".qcf-tajweed-ayah");
+                  if (
+                    firstPageVerse &&
+                    firstPageVerse.getAttribute("data-verse-key") === verseKey
+                  ) {
+                    // Keep the first printed row visible when entering a page
+                    // at its first ayah; otherwise the selected row is targeted below.
+                    scroller.scrollTop = 0;
+                  } else if (opening && opening.scrollIntoView) {
+                    opening.scrollIntoView({
+                      behavior: tajweedInitialView ? "auto" : "smooth",
+                      block: "center",
+                      inline: "nearest",
+                    });
+                  }
+                } else if (opening && opening.scrollIntoView) {
+                  opening.scrollIntoView({
+                    behavior: tajweedInitialView ? "auto" : "smooth",
                     block: "center",
                     inline: "nearest",
                   });
                 }
+                tajweedInitialView = false;
 
                 setWhere();
                 if (n > 0 && !noSave) {
@@ -2669,10 +2692,7 @@ var Quran = (function () {
             if (hold) {
               // The audio clock is shifted back by syncMs. Keep the chosen
               // verse until that adjusted clock reaches its actual start.
-              if (
-                (ms < hold.from || ms >= hold.to) &&
-                Date.now() < hold.until
-              )
+              if ((ms < hold.from || ms >= hold.to) && Date.now() < hold.until)
                 return;
               hold = null;
             }
