@@ -1174,8 +1174,8 @@ html.phone .osd-bar { height: 14px; }
   box-sizing: border-box;
   direction: rtl;
   white-space: nowrap;
-  font-size: clamp(58px, 5vh, 65px);
-  line-height: 1.9;
+  font-size: clamp(53px, 5vh, 60px);
+    line-height: 1.8;
   overflow-x: auto;
 }
 
