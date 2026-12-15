@@ -616,6 +616,7 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 
 
 
+
 /* ---------- Quran ---------- */
 @font-face {
   font-family: "Amiri Quran"; font-style: normal; font-weight: 400; font-display: block;
@@ -1054,15 +1055,18 @@ html.phone .osd-bar { height: 14px; }
   text-align: center;
 }
 
+
 .mushaf.tajweed-v4 {
   display: inline-block;
   font-family: qfSurahNames, serif;
   font-size: clamp(30px, 5vh, 56px);
 }
 
+
 .mushaf.tajweed-v4 {
   color: #111;
 }
+
 
 
 
@@ -1154,6 +1158,7 @@ html.phone .osd-bar { height: 14px; }
 
 
 
+
 .mushaf.tajweed-v4 .qcf-live-page {
   width: 100%;
   min-height: 120vh;
@@ -1189,6 +1194,7 @@ html.phone .osd-bar { height: 14px; }
   text-align: center;
 }
 
+
 .mushaf.tajweed-v4 .qcf-live-page {
   color: #111;
 }
@@ -1202,6 +1208,7 @@ html.phone .osd-bar { height: 14px; }
 .mushaf.tajweed-v4 .mscroll::-webkit-scrollbar {
   display: none;
 }
+
 
 
 
@@ -1231,6 +1238,7 @@ html.phone .osd-bar { height: 14px; }
   margin-bottom: 0.2em;
   font-size: 1em;
 }
+
 
 
 
@@ -1301,6 +1309,7 @@ html.phone .osd-bar { height: 14px; }
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
 /* Tafsir and live Mushaf must be separate grid columns. The child rules
    already assign qcf-tafsir-panel to column 1 and qcf-live-page to column 2. */
 .mushaf.tajweed-v4 .qcf-live-viewport {
@@ -1334,7 +1343,7 @@ html.phone .osd-bar { height: 14px; }
     grid-template-rows: auto auto;
   }
 
-  .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tafsir-panel {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tafsir-panel {
     grid-column: 1;
     grid-row: 1;
     position: relative;
@@ -1342,7 +1351,7 @@ html.phone .osd-bar { height: 14px; }
     max-height: 30vh;
   }
 
-  .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-live-page {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-live-page {
     grid-column: 1;
     grid-row: 2;
   }
@@ -1449,4 +1458,218 @@ html.phone .osd-bar { height: 14px; }
   font-size: clamp(16px, 1.7vw, 24px);
   font-weight: bold;
   line-height: 1;
+}
+/* Tajweed color legend beneath tafsir */
+.mushaf.tajweed-v4 .qcf-tafsir-panel {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.25rem 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(168, 37, 29, 0.3);
+  font-size: clamp(12px, 0.95vw, 16px);
+  line-height: 1.35;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-title {
+  grid-column: 1 / -1;
+  margin: 0 0 0.3rem;
+  color: #7b211b;
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-swatch {
+  display: inline-block;
+  flex: 0 0 0.8em;
+  width: 0.8em;
+  height: 0.8em;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 50%;
+}
+
+@media (max-width: 900px) {
+  .mushaf.tajweed-v4 .qcf-tafsir-panel {
+    overflow-y: auto;
+  }
+}
+
+/* Pin the Tajweed legend to the bottom-left of the app viewport. */
+.mushaf.tajweed-v4 .qcf-tajweed-legend {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 10000;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(42vh, 360px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(168, 37, 29, 0.45);
+  border-radius: 10px;
+  background: rgba(252, 248, 220, 0.97);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
+  direction: rtl;
+}
+
+@media (max-width: 480px) {
+  .mushaf.tajweed-v4 .qcf-tajweed-legend {
+    left: 8px;
+    bottom: 8px;
+    width: min(300px, calc(100vw - 16px));
+    max-height: 38vh;
+    padding: 0.55rem 0.65rem;
+    font-size: 12px;
+  }
+}
+
+/* Slightly larger legend text; card tracks just under the 32% tafsir column. */
+.mushaf.tajweed-v4 .qcf-tajweed-legend {
+  width: min(30vw, 560px);
+  font-size: clamp(14px, 1.05vw, 18px);
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-title {
+  font-size: 1.08em;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-item {
+  gap: 0.55rem;
+}
+
+@media (max-width: 480px) {
+  .mushaf.tajweed-v4 .qcf-tajweed-legend {
+    width: min(88vw, 360px);
+    font-size: 14px;
+  }
+}
+
+/* Match the screenshot's marked box: tafsir-column width, clearer type. */
+.mushaf.tajweed-v4 .qcf-tajweed-legend {
+  left: 40px !important;
+  /* keep your current start value if different */
+  right: 72px !important;
+  /* leave a gap before the right-side decoration */
+
+  width: min(60vw, 560px) !important;
+  height: min(60vw, 198px) !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  max-height: min(23vh, 230px);
+  padding: 0.9rem .95rem !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 1.9rem 0.95rem !important;
+  font-size: clamp(18px, 1.25vw, 22px);
+  line-height: 1.2;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-title {
+  margin-bottom: 0.2rem;
+  font-size: clamp(23px, 1.6vw, 28px);
+  line-height: 1.2;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-item {
+  gap: 0.5rem;
+  line-height: 1.2;
+}
+
+.mushaf.tajweed-v4 .qcf-tajweed-legend-swatch {
+  flex-basis: 0.9em;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+@media (max-width: 480px) {
+  .mushaf.tajweed-v4 .qcf-tajweed-legend {
+    width: min(88vw, 360px);
+    max-height: 32vh;
+    padding: 0.55rem 0.65rem;
+    font-size: 15px;
+  }
+
+  .mushaf.tajweed-v4 .qcf-tajweed-legend-title {
+    font-size: 20px;
+  }
+}
+
+/* The legend is a sibling of tafsir now: fit the marked box without scrolling. */
+.mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tajweed-legend {
+  position: fixed;
+  left: 16px;
+  bottom: 27px;
+  z-index: 10000;
+
+  /* Approximate the red-marked box */
+  width: min(30vw, 560px);
+  height: 155px;
+  max-height: none;
+  box-sizing: border-box;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto repeat(6, 1fr);
+  align-content: stretch;
+  gap: 2px 10px;
+
+  padding: 6px 10px;
+  overflow: hidden;
+  /* no scrollbar */
+  border: 1px solid rgba(168, 37, 29, 0.45);
+  border-radius: 9px;
+  background: rgba(252, 248, 220, 0.98);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
+  font-size: 16px;
+  line-height: 1.08;
+  direction: rtl;
+}
+
+
+.mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tajweed-legend .qcf-tajweed-legend-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tajweed-legend .qcf-tajweed-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  line-height: 1.08;
+}
+
+.mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tajweed-legend .qcf-tajweed-legend-item {
+  gap: 0.4rem;
+  line-height: 1.08;
+}
+
+@media (max-width: 480px) {
+  .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tajweed-legend {
+    left: 8px;
+    bottom: 8px;
+    width: min(88vw, 360px);
+    max-height: none;
+    overflow: visible;
+    padding: 0.45rem 0.55rem;
+    font-size: 15px;
+  }
+
+  .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tajweed-legend .qcf-tajweed-legend-title {
+    font-size: 20px;
+  }
 }
