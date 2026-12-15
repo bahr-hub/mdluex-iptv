@@ -1040,7 +1040,8 @@ html.phone .osd-bar { height: 14px; }
   top: 0;
   align-self: start;
   min-width: 0;
-  max-height: 80vh;
+  /* Reserve room below for the fixed Tajweed legend on TV-sized screens. */
+    max-height: 62vh;
   overflow: hidden;
   padding: 1.2rem;
   color: #222;
