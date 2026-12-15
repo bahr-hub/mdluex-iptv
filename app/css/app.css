@@ -19,6 +19,7 @@
   --radius: 10px;
 }
 
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
 body { font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif; color: var(--text); }
@@ -71,11 +72,13 @@ body { font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahom
 #toast[dir=auto] { text-align: center; }
 .hidden { display: none !important; }
 
+
 #stage {
   position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
   background: var(--bg); overflow: hidden; transform-origin: 0 0;
 }
 #app-root { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+
 
 /* ---------- Sidebar ---------- */
 #sidebar {
@@ -109,6 +112,7 @@ body { font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahom
 }
 .nav-item.profile span.pname { margin-left: 18px; }
 .nav-item.profile.focused .avatar { box-shadow: 0 0 0 3px #111; }
+
 
 /* ---------- Top bar ---------- */
 #topbar {
@@ -156,10 +160,12 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
 .chip.ok .dot { background: var(--ok); } .chip.warn .dot { background: var(--warn); } .chip.bad .dot { background: var(--bad); }
 
+
 /* ---------- Main view ---------- */
 #view { position: absolute; left: 110px; right: 0; top: 0; bottom: 0; overflow: hidden; }
 .scroll-y { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; padding-bottom: 80px; }
 .pad-top { padding-top: 110px; }
+
 
 #hintbar {
   position: absolute; left: 110px; right: 0; bottom: 0; height: 56px; z-index: 15;
@@ -169,6 +175,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .hint { display: flex; align-items: center; gap: 10px; }
 .key { display: inline-block; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 6px; font-size: 16px; line-height: 26px; text-align: center; font-weight: 700; background: var(--panel2); color: var(--text); }
 .key.red { background: #d63a3a; } .key.green { background: #2f9e44; } .key.yellow { background: #d4a000; color: #111; } .key.blue { background: #2f6fd6; }
+
 
 /* ---------- Hero billboard ---------- */
 .hero { position: relative; height: 720px; overflow: hidden; }
@@ -187,6 +194,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .hero .plot { font-size: 25px; line-height: 1.45; color: #d0d0d8; max-height: 110px; overflow: hidden; margin-bottom: 34px; }
 .btn-row { display: flex; gap: 20px; flex-wrap: wrap; }
 
+
 .btn {
   height: 66px; padding: 0 34px; border-radius: 8px; display: inline-flex; align-items: center; gap: 14px;
   font-size: 26px; font-weight: 700; background: rgba(110,110,125,.55); color: var(--text); white-space: nowrap;
@@ -196,6 +204,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .btn.focused { background: var(--accent); color: #fff; transform: scale(1.06); box-shadow: 0 8px 30px rgba(209,21,21,.35); }
 .btn.small { height: 54px; font-size: 22px; padding: 0 24px; }
 
+
 /* ---------- Rows ---------- */
 .rows { margin-top: -80px; position: relative; z-index: 2; }
 .rows.no-hero { margin-top: 0; padding-top: 110px; }
@@ -203,6 +212,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .row h2 { font-size: 30px; font-weight: 700; margin: 0 0 14px 60px; }
 .row h2 small { font-size: 20px; color: var(--muted); font-weight: 400; margin-left: 14px; }
 .row-track { display: flex; gap: 18px; padding: 16px 60px 24px; overflow: hidden; scroll-padding: 0 60px; }
+
 
 .card {
   flex: none; position: relative; border-radius: 8px; overflow: hidden; background: var(--panel2);
@@ -251,6 +261,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .card .fav { position: absolute; top: 10px; right: 10px; color: var(--accent); font-size: 26px; text-shadow: 0 2px 6px #000; }
 .card.focused { transform: scale(1.1); z-index: 3; }
 
+
 /* ---------- Browse layout (categories + grid) ---------- */
 .browse { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding-top: 110px; display: flex; }
 .cat-col { width: 420px; flex: none; padding: 0 0 70px 40px; overflow: hidden; }
@@ -270,6 +281,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .grid { display: flex; flex-wrap: wrap; gap: 26px 22px; padding: 18px 20px 80px; }
 .grid .card { scroll-margin: 140px 40px; }
 .empty { color: var(--muted); font-size: 28px; padding: 60px 20px; }
+
 
 /* ---------- Live TV ---------- */
 .live { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding-top: 110px; display: flex; }
@@ -296,6 +308,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .epg-item .desc { font-size: 21px; color: var(--muted); margin-top: 8px; line-height: 1.4; max-height: 90px; overflow: hidden; }
 .bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin-top: 12px; }
 .bar i { display: block; height: 100%; background: var(--accent); }
+
 
 /* ---------- Detail pages ---------- */
 .detail { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
@@ -329,6 +342,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .ep .watched { color: var(--ok); font-size: 20px; margin-top: 8px; }
 .ep.focused { background: var(--panel2); box-shadow: inset 0 0 0 3px var(--text); }
 
+
 /* ---------- Search ---------- */
 .search-box { margin: 120px 60px 20px; display: flex; gap: 20px; align-items: center; }
 .input {
@@ -336,6 +350,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
   font-size: 28px; padding: 0 24px; outline: none; font-family: inherit; width: 100%;
 }
 .input.focused, .input:focus { border-color: var(--accent); background: var(--panel2); }
+
 
 /* ---------- Settings ---------- */
 .settings { padding: 120px 60px 80px; max-width: 1400px; }
@@ -356,6 +371,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .note { color: var(--muted); font-size: 21px; line-height: 1.5; margin: 6px 4px 10px; }
 .note.bad { color: var(--bad); } .note.warn { color: var(--warn); }
 
+
 /* ---------- Welcome ---------- */
 .welcome { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center;
   background: radial-gradient(ellipse at 50% 30%, rgba(209,21,21,.18), transparent 60%), var(--bg); }
@@ -370,6 +386,7 @@ html.platform-pc .osd-top { padding-left: 120px; }
 .legal-modal { max-width: 1100px; }
 .legal-modal p { font-size: 24px; line-height: 1.55; margin-bottom: 16px; color: var(--text); }
 html.phone .legal-note { margin-top: 24px; font-size: 18px; padding: 14px 18px; }
+
 
 /* ---------- Modals ---------- */
 #modal-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; pointer-events: none; }
@@ -395,6 +412,7 @@ html.phone .legal-note { margin-top: 24px; font-size: 18px; padding: 14px 18px; 
 .pin-pad { display: grid; grid-template-columns: repeat(3, 110px); gap: 14px; justify-content: center; }
 .pin-pad .btn { justify-content: center; padding: 0; }
 
+
 /* ---------- Toast & spinner ---------- */
 #toast {
   position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(30px); opacity: 0; z-index: 200;
@@ -416,6 +434,7 @@ html.phone .legal-note { margin-top: 24px; font-size: 18px; padding: 14px 18px; 
 .mushaf.preparing .q-loader { display: flex; }
 .mushaf .q-loader .lbl { color: #f2c9c4; font-family: "Cairo", sans-serif; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
 
 /* ---------- Player ---------- */
 /* Android TV: the native video plays behind the page, so the page is see-through while it plays */
@@ -466,6 +485,7 @@ html:not(.platform-tizen) #av-player { display: none !important; }
 html:not(.touch) .osd-bar { cursor: pointer; }
 html:not(.touch) .osd-bar::before { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
 
+
 #osd { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; transition: opacity .25s; }
 #osd.off { opacity: 0; }
 .osd-top { position: absolute; left: 0; right: 0; top: 0; height: 240px; padding: 50px 70px; display: flex; justify-content: space-between;
@@ -496,6 +516,7 @@ html:not(.touch) .osd-bar::before { content: ''; position: absolute; left: 0; ri
 .zap-list { position: absolute; left: 0; top: 0; bottom: 0; width: 720px; background: rgba(8,8,10,.94); padding: 60px 30px; z-index: 7; overflow: hidden; }
 .zap-list h3 { font-size: 30px; margin: 0 0 20px 10px; }
 .zap-list .inner { height: 900px; overflow: hidden; }
+
 
 /* ===== old-TV flex-gap fallback ===== */
 .no-flex-gap #top-right { gap: 0; }
@@ -535,6 +556,7 @@ html:not(.touch) .osd-bar::before { content: ''; position: absolute; left: 0; ri
 .no-flex-gap #sidebar { gap: 0; }
 .no-flex-gap #sidebar > * + * { margin-top: 6px; }
 
+
 /* ---------- Arabic interface: right-to-left ---------- */
 html.lang-ar .hero .kicker, html.lang-ar .menu-head, html.lang-ar #sidebar .logo .word { letter-spacing: 0; text-transform: none; } /* spacing breaks Arabic joining */
 html[dir=rtl] [dir=auto] { text-align: right; }
@@ -571,6 +593,7 @@ html[dir=rtl] #player-layer .osd-hints, html[dir=rtl] #player-layer .next-up, ht
 html[dir=rtl] #player-layer .zap-list h3 { direction: rtl; }
 html[dir=rtl] .live-badge { margin-left: 0; margin-right: 14px; }
 
+
 /* ---------- YouTube channels ---------- */
 .yt-grid { padding: 20px 60px 40px; }
 .yt-ch {
@@ -590,6 +613,7 @@ html[dir=rtl] .live-badge { margin-left: 0; margin-right: 14px; }
 .yt-ch.add .av { background: var(--panel2); }
 .no-flex-gap .yt-grid > * { margin: 0 22px 26px 0; }
 html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
+
 
 
 /* ---------- Quran ---------- */
@@ -631,6 +655,7 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 .sura.focused .no::before, .sura.focused .no::after { border-color: #a8251d; }
 .no-flex-gap .sura-grid > * { margin: 0 11px 22px; }
 
+
 /* full screen while reading: no sidebar, title bar or hint bar */
 #app-root.immersive #sidebar, #app-root.immersive #topbar, #app-root.immersive #hintbar { display: none; }
 #app-root.immersive #view { left: 0 !important; right: 0 !important; }
@@ -638,6 +663,7 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 #app-root.quran-only #sidebar, #app-root.quran-only #account-chip { display: none !important; }
 #app-root.quran-only #view, #app-root.quran-only #topbar, #app-root.quran-only #hintbar { left: 0 !important; right: 0 !important; }
 .mushaf { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
+
 
 /* the page fills the screen: cream paper inside a wide floral border band between thin red rules, as in printed mushafs */
 @font-face {
@@ -690,6 +716,7 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 .mflow .w { border-radius: 8px; transition: color .12s ease, background-color .12s ease; }
 .mflow .w.allah { color: #c4121a; }
 
+
 /* the word being recited: bold and coloured (strokes thickened, so the line never re-flows) */
 .mflow .w.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
 .mflow .w.allah.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
@@ -727,6 +754,7 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
   background: url(../images/q-cart.svg) center / 100% 100% no-repeat; }
 .mnum b { font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; font-size: 32px; line-height: 1; color: #111; }
 
+
 /* player bar over the pages */
 .quran-bar {
   position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: 1640px; height: 108px; z-index: 5;
@@ -751,12 +779,14 @@ html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 @keyframes qpulse { 50% { opacity: .5; } }
 .quran-error { margin: auto; padding: 120px 60px; text-align: center; font-size: 34px; color: #6e140f; }
 
+
 /* the reader appears complete, all at once */
 .mushaf .mpaper, .mushaf .quran-bar { transition: opacity .3s ease; }
 .mushaf.preparing .mpaper, .mushaf.preparing .quran-bar { opacity: 0; }
 /* the page frame and the player bar are their own GPU layers: text highlighting never re-draws them */
 .mushaf .mpaper { will-change: transform; }
 .mushaf .quran-bar { will-change: opacity, transform; }
+
 
 /* Older TV engines without CSS grid (Tizen 4 = Chrome 56): the same layouts with flexbox */
 @supports not (display: grid) {
@@ -776,6 +806,7 @@ html.no-grid .pin-pad { display: flex; flex-wrap: wrap; width: 358px; margin: 0 
 html.no-grid .pin-pad > * { width: 110px; margin: 0 14px 14px 0; }
 html.no-grid .pin-pad > *:nth-child(3n) { margin-right: 0; }
 html.no-grid .osd-center { display: flex; align-items: center; justify-content: center; }
+
 
 /* ---------- Touchscreens (Android phones and tablets): swipe to scroll, tap, on-screen controls ---------- */
 html.touch .scroll-y, html.touch .billboard-layout > .rows, html.touch .cat-list, html.touch .grid-col, html.touch .ch-col,
@@ -806,6 +837,7 @@ html.touch #hintbar { display: none; }
 .quran-bar .qtbtn.focused { background: #fdf3e6; color: #8a1a13; }
 html.touch .osd-top { padding-left: 180px; }   /* room for the close button */
 
+
 /* LG: live preview of the focused channel inside the preview card */
 .preview-card .big-logo { position: relative; overflow: hidden; }
 .preview-card .big-logo .live-pv { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; object-fit: contain; opacity: 0; transition: opacity .4s; }
@@ -820,6 +852,7 @@ html.touch .osd-top { padding-left: 180px; }   /* room for the close button */
 .preview-card .big-logo.pv-loading:after { content: ''; position: absolute; right: 16px; bottom: 16px; width: 34px; height: 34px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; -webkit-animation: pvspin 1s linear infinite; animation: pvspin 1s linear infinite; }
 @-webkit-keyframes pvspin { to { -webkit-transform: rotate(360deg); } }
 @keyframes pvspin { to { transform: rotate(360deg); } }
+
 
 /* player: previous / all / next episode buttons, and the episode panel (Kerolosashraf7, issue #3) */
 .osd-eps { display: flex; justify-content: space-between; margin-top: 24px; }
@@ -860,6 +893,7 @@ html.touch .ep-panel .inner { overflow-y: auto; }
 .ep-row.focused { background: #252525; border-color: #fff; }
 .ep-panel-hints { margin-top: 16px; font-size: 20px; color: #9a9aa8; white-space: pre; }
 html.touch .ep-panel-hints { display: none; }
+
 
 /* Add playlist: form on the left, phone QR code on the right */
 /* Find my server */
@@ -924,17 +958,21 @@ html.phone .osd-bar { height: 14px; }
   color: #AAAAAA !important;
 }
 
+
 .tajweed-rule.madda_normal {
   color: #537FFF !important;
 }
+
 
 .tajweed-rule.madda_permissible {
   color: #4050FF !important;
 }
 
+
 .tajweed-rule.madda_necessary {
   color: #000EBC !important;
 }
+
 
 .tajweed-rule.madda_obligatory,
 .tajweed-rule.madda_obligatory_mottasel,
@@ -942,21 +980,26 @@ html.phone .osd-bar { height: 14px; }
   color: #2144C1 !important;
 }
 
+
 .tajweed-rule.qalaqah {
   color: #DD0008 !important;
 }
+
 
 .tajweed-rule.ikhafa_shafawi {
   color: #D500B7 !important;
 }
 
+
 .tajweed-rule.ikhafa {
   color: #9400A8 !important;
 }
 
+
 .tajweed-rule.iqlab {
   color: #26BFFD !important;
 }
+
 
 .tajweed-rule.idgham_shafawi,
 .tajweed-rule.idgham_ghunnah,
@@ -964,10 +1007,12 @@ html.phone .osd-bar { height: 14px; }
   color: #169200 !important;
 }
 
+
 .tajweed-rule.idgham_mutajanisayn,
 .tajweed-rule.idgham_mutaqaribayn {
   color: #A1A1A1 !important;
 }
+
 
 .tajweed-rule.ghunnah {
   color: #FF7E1E !important;
@@ -981,6 +1026,7 @@ html.phone .osd-bar { height: 14px; }
   direction: rtl;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tajweed-line {
   width: 100%;
   flex: 1 1 0;
@@ -993,10 +1039,12 @@ html.phone .osd-bar { height: 14px; }
   line-height: 1.5;
 }
 
+
 .mushaf.tajweed-v4 .qcf-row-words {
   text-align: justify;
   text-align-last: center;
 }
+
 
 .mushaf.tajweed-v4 .qcf-row-surah-name,
 .mushaf.tajweed-v4 .qcf-row-bismillah {
@@ -1006,15 +1054,16 @@ html.phone .osd-bar { height: 14px; }
   text-align: center;
 }
 
-.mushaf.tajweed-v4 .qcf-surah-label {
+.mushaf.tajweed-v4 {
   display: inline-block;
   font-family: qfSurahNames, serif;
   font-size: clamp(30px, 5vh, 56px);
 }
 
-CSS .mushaf.tajweed-v4 .qcf-surah-label {
+.mushaf.tajweed-v4 {
   color: #111;
 }
+
 
 
 
@@ -1025,11 +1074,13 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   box-decoration-break: clone;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tajweed-word.qcf-word-active {
   background: rgba(194, 18, 26, 0.28);
   border-radius: 5px;
   outline: 1px solid rgba(194, 18, 26, 0.65);
 }
+
 
 /* QCF Tajweed V4 live page: scroll within one page */
 .mushaf.tajweed-v4 .mscroll {
@@ -1037,10 +1088,12 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   overflow-x: hidden;
 }
 
+
 .mushaf.tajweed-v4 .mtrack,
 .mushaf.tajweed-v4 .mhl {
   display: none;
 }
+
 
 .mushaf.tajweed-v4 .qcf-tafsir-panel {
   grid-column: 1;
@@ -1058,11 +1111,13 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   font: clamp(16px, 1.5vw, 26px)/1.65 sans-serif;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-title {
   margin: 0 0 0.4em;
   color: #7b211b;
   font-size: 1.15em;
 }
+
 
 .mushaf.tajweed-v4 .qcf-tafsir-status {
   margin-bottom: 0.6em;
@@ -1070,10 +1125,12 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   font-size: 0.75em;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-body {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
 
 .mushaf.tajweed-v4 .qcf-live-viewport::before {
   content: "Tafsir";
@@ -1085,6 +1142,7 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   font: 1rem/1.6 sans-serif;
 }
 
+
 .mushaf.tajweed-v4 .qcf-live-viewport::before {
   content: none;
 }
@@ -1095,6 +1153,7 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
 
 
 
+
 .mushaf.tajweed-v4 .qcf-live-page {
   width: 100%;
   min-height: 120vh;
@@ -1102,6 +1161,7 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   flex-direction: column;
   direction: rtl;
 }
+
 
 .mushaf.tajweed-v4 .qcf-live-page .qcf-tajweed-line {
   width: 100%;
@@ -1114,10 +1174,12 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   overflow-x: auto;
 }
 
+
 .mushaf.tajweed-v4 .qcf-live-page .qcf-row-words {
   display: block;
   text-align: center;
 }
+
 
 .mushaf.tajweed-v4 .qcf-live-page .qcf-row-surah-name,
 .mushaf.tajweed-v4 .qcf-live-page .qcf-row-bismillah {
@@ -1127,17 +1189,20 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   text-align: center;
 }
 
-.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-label {
+.mushaf.tajweed-v4 .qcf-live-page {
   color: #111;
 }
+
 
 .mushaf.tajweed-v4 .mscroll {
   scrollbar-width: none;
 }
 
+
 .mushaf.tajweed-v4 .mscroll::-webkit-scrollbar {
   display: none;
 }
+
 
 
 
@@ -1148,6 +1213,7 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   padding: 2px 4px;
   outline: none;
   box-shadow: none;
+
 
   /* Ensures rounded edges work cleanly on Arabic/inline text */
   display: inline-block;
@@ -1160,6 +1226,7 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   padding: 0.8rem;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-title {
   margin-bottom: 0.2em;
   font-size: 1em;
@@ -1167,9 +1234,11 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
 
 
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-panel {
   padding-top: 0.25rem;
 }
+
 
 .mushaf.tajweed-v4 .qcf-tafsir-panel {
   display: grid;
@@ -1182,11 +1251,13 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   padding-top: 0.4rem;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-title {
   grid-area: title;
   margin: 0;
   justify-self: start;
 }
+
 
 .mushaf.tajweed-v4 .qcf-tafsir-status {
   grid-area: status;
@@ -1194,15 +1265,18 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   justify-self: end;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-body {
   grid-area: body;
   min-width: 0;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-panel {
   display: block;
   text-align: right;
 }
+
 
 .mushaf.tajweed-v4 .qcf-tafsir-title,
 .mushaf.tajweed-v4 .qcf-tafsir-status,
@@ -1211,16 +1285,168 @@ CSS .mushaf.tajweed-v4 .qcf-surah-label {
   margin: 0;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-title {
   margin-inline-end: 0.8em;
 }
+
 
 .mushaf.tajweed-v4 .qcf-tafsir-status {
   margin-inline-end: 0.8em;
   font-size: 0.72em;
 }
 
+
 .mushaf.tajweed-v4 .qcf-tafsir-body {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* Tafsir and live Mushaf must be separate grid columns. The child rules
+   already assign qcf-tafsir-panel to column 1 and qcf-live-page to column 2. */
+.mushaf.tajweed-v4 .qcf-live-viewport {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  position: relative;
+}
+
+.mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tafsir-panel {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  z-index: 1;
+}
+
+.mushaf.tajweed-v4 .qcf-live-viewport>.qcf-live-page {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .mushaf.tajweed-v4 .qcf-live-viewport {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-tafsir-panel {
+    grid-column: 1;
+    grid-row: 1;
+    position: relative;
+    top: auto;
+    max-height: 30vh;
+  }
+
+  .mushaf.tajweed-v4 .qcf-live-viewport>.qcf-live-page {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+/* Consolidated surah banner styles */
+.mushaf.tajweed-v4 .qcf-live-page .qcf-row-surah-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  text-align: center;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-heading-line {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-banner {
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(100% - 12px);
+  height: auto;
+  aspect-ratio: 1460 / 172;
+  margin: 0 6px;
+  box-sizing: border-box;
+  background: url("../images/surah-banner.svg") center / 100% 100% no-repeat;
+}
+
+/* Name centered; Makkan/Madinan label just to its left and slightly lower. */
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-title {
+  position: absolute;
+  top: 50%;
+  left: 28%;
+  width: 44%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  direction: rtl;
+  white-space: nowrap;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-label {
+  font-family: qfSurahNames, serif;
+  font-size: clamp(52px, 8vw, 90px);
+  line-height: 1;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-place {
+  position: relative;
+  margin: 0 5px 0 0;
+  font-size: 25px;
+  line-height: 1;
+  transform: translateY(15px);
+  white-space: nowrap;
+}
+
+/* Circle positions match the supplied 1460x172 SVG. */
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact {
+  position: absolute;
+  top: 50%;
+  width: 7.5%;
+  aspect-ratio: 1;
+  height: auto;
+  padding: 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+  direction: rtl;
+  white-space: nowrap;
+  line-height: 1.05;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-order {
+  left: 80%;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-details {
+  left: 20%;
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact-label {
+  font-size: clamp(9px, 1vw, 14px);
+}
+
+.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact-number {
+  font-size: clamp(16px, 1.7vw, 24px);
+  font-weight: bold;
+  line-height: 1;
 }

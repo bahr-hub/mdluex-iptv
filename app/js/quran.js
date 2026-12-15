@@ -82,6 +82,42 @@ var Quran = (function () {
     return tafsirTextCache[cacheKey];
   }
 
+  var tafsirPageCache = {};
+
+  function tafsirPage(tafsirId, pageNumber) {
+    var cacheKey = tafsirId + ":" + pageNumber;
+
+    if (tafsirPageCache[cacheKey]) {
+      return tafsirPageCache[cacheKey];
+    }
+
+    var url =
+      QF_PROXY +
+      "/tafsir?tafsirId=" +
+      encodeURIComponent(tafsirId) +
+      "&pageNumber=" +
+      encodeURIComponent(pageNumber);
+
+    tafsirPageCache[cacheKey] = getJSON(url)
+      .then(function (data) {
+        var byVerse = {};
+
+        (data.tafsirs || []).forEach(function (item) {
+          if (item && item.verse_key) {
+            byVerse[item.verse_key] = item;
+          }
+        });
+
+        return byVerse;
+      })
+      .catch(function (error) {
+        delete tafsirPageCache[cacheKey];
+        throw error;
+      });
+
+    return tafsirPageCache[cacheKey];
+  }
+
   function tafsirToPlainText(html) {
     var source = String(html || "")
       .replace(/<br\s*\/?>/gi, "\n")
@@ -255,7 +291,6 @@ var Quran = (function () {
       .replace(/[أإآٱ]/g, "ا")
       .replace(/ى/g, "ي")
       .replace(/ة/g, "ه")
-      .replace(/\(.*?\)/g, " ")
       .replace(/(^|\s)(الشيخ|شيخ|القارئ)(?=\s)/g, " ")
       .replace(/عبد\s+/g, "عبد")
       .replace(/ابو\s+/g, "ابو");
@@ -896,6 +931,10 @@ var Quran = (function () {
               "url(https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2)",
             )
               .load()
+              .then(function (font) {
+                document.fonts.add(font);
+                return font;
+              })
               .catch(function (error) {
                 surahNameFontJob = null;
                 throw error;
@@ -1325,6 +1364,7 @@ var Quran = (function () {
     appendTajweedMarkup: appendTajweedMarkup,
     tajweedFontFace: tajweedFontFace,
     tajweedPageData: tajweedPageData,
+    tafsirPage: tafsirPage,
     tafsirToPlainText: tafsirToPlainText,
     qfSurahNameFont: qfSurahNameFont,
     tajweedPageForVerse: tajweedPageForVerse,
@@ -1563,7 +1603,16 @@ var Quran = (function () {
           class: "qcf-tajweed-line qcf-row-" + row.type,
           "data-line": row.line,
         });
-        if (row.type === "surah-name" || row.type === "bismillah") {
+        if (row.type === "surah-name") {
+          // Keep the decorative heading in its own row; it must not flex-shrink
+          // into neighboring Quran text as the live page scrolls.
+          line.classList.add("qcf-surah-heading-line");
+          line.style.cssText =
+            "width:100%;display:flex;justify-content:center;" +
+            "align-items:center;text-align:center;" +
+            "flex:0 0 auto;min-height:0;height:auto;" +
+            "line-height:normal;overflow:visible;position:relative;";
+        } else if (row.type === "bismillah") {
           line.style.cssText =
             "width:100%;display:flex;justify-content:center;" +
             "align-items:center;text-align:center;";
@@ -1612,12 +1661,76 @@ var Quran = (function () {
             currentVerseEl.appendChild(glyphEl);
           });
         } else if (row.type === "surah-name") {
-          line.appendChild(
+          // This row is only the banner. Discard any accidental prior children.
+          line.replaceChildren();
+          var surahInfo = chapterList[row.chapter - 1] || {};
+
+          function arabicDigits(value) {
+            return String(value).replace(/[0-9]/g, function (digit) {
+              return "٠١٢٣٤٥٦٧٨٩"[Number(digit)];
+            });
+          }
+          line.classList.add("qcf-surah-heading-line");
+
+          var banner = h("div", { class: "qcf-surah-banner" });
+
+          // Right side in RTL layout: surah order
+          var order = h("div", {
+            class: "qcf-surah-fact qcf-surah-order",
+          });
+          order.appendChild(
+            h("span", {
+              class: "qcf-surah-fact-label",
+              text: "ترتيبها",
+            }),
+          );
+          order.appendChild(
+            h("span", {
+              class: "qcf-surah-fact-number",
+              text: arabicDigits(row.chapter),
+            }),
+          );
+          var placeLabel =
+            String(surahInfo.place || "").toLowerCase() === "makkah"
+              ? "مكية"
+              : "مدنية";
+
+          // Center: retain the QCF surah-name font and glyph
+          var title = h("div", { class: "qcf-surah-title" });
+          title.appendChild(
             h("span", {
               class: "qcf-surah-label",
               text: String(row.chapter).padStart(3, "0"),
             }),
           );
+
+          title.appendChild(
+            h("span", {
+              class: "qcf-surah-place",
+              text: placeLabel,
+            }),
+          );
+
+          // Left side in RTL layout: verse count and Makkan/Madinan label
+          var details = h("div", {
+            class: "qcf-surah-fact qcf-surah-details",
+          });
+          details.appendChild(
+            h("span", {
+              class: "qcf-surah-fact-label",
+              text: "آياتها",
+            }),
+          );
+          details.appendChild(
+            h("span", {
+              class: "qcf-surah-fact-number",
+              text: arabicDigits(surahInfo.verses || ""),
+            }),
+          );
+          banner.appendChild(order);
+          banner.appendChild(title);
+          banner.appendChild(details);
+          line.appendChild(banner);
         } else if (row.type === "bismillah") {
           var firstVerse = (basmalaData.verses || []).filter(function (verse) {
             return verse.verse_key === "1:1";
@@ -1908,7 +2021,7 @@ var Quran = (function () {
                 if (w.end) {
                   // the verse number never starts a line on its own: it stays joined to the verse's last word
                   if (a.lastChild && a.lastChild.nodeType === 3)
-                    a.lastChild.nodeValue = " ";
+                    a.lastChild.nodeValue = " ";
                   // the mushaf font has its own verse-end ornament; otherwise our rosette with the number
                   // older TVs: the "Mushaf Hafs" font draws the verse rosette around the number itself
                   var ee = glyph
@@ -2029,7 +2142,39 @@ var Quran = (function () {
               (language === "arabic" ? "الآية " : "Verse ") + verseKey;
             tafsirBody.textContent = "Loading…";
 
-            Quran.tafsirText(tafsirId, verseKey)
+            var pageInfo = pageOf[verseNumber];
+            var pageNumber = pageInfo && pageInfo.page;
+
+            if (!pageNumber) {
+              tafsirBody.textContent =
+                language === "arabic"
+                  ? "لا تتوفر معلومات الصفحة لهذه الآية."
+                  : "Page information is unavailable for this verse.";
+              return;
+            }
+            // Warm the next physical page's tafsir in the background.
+            // tafsirPage() caches the result, so it won't download again when needed.
+            if (pageNumber < 604) {
+              Quran.tafsirPage(tafsirId, pageNumber + 1).catch(
+                function (error) {
+                  console.warn("Could not preload next-page tafsir:", error);
+                },
+              );
+            }
+            Quran.tafsirPage(tafsirId, pageNumber)
+              .then(function (byVerse) {
+                if (requestId !== tafsirRequestId || curAyah !== verseNumber)
+                  return;
+
+                var item = byVerse[verseKey];
+
+                // If this resource has no commentary on the page, try the single-verse route.
+                if (!item) {
+                  return Quran.tafsirText(tafsirId, verseKey);
+                }
+
+                return item;
+              })
               .then(function (item) {
                 if (requestId !== tafsirRequestId || curAyah !== verseNumber)
                   return;
