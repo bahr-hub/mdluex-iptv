@@ -1022,12 +1022,6 @@ html.phone .osd-bar { height: 14px; }
   box-decoration-break: clone;
 }
 
-.mushaf.tajweed-v4 .qcf-tajweed-word.qcf-word-active {
-  background: rgba(194, 18, 26, 0.28);
-  border-radius: 5px;
-  outline: 1px solid rgba(194, 18, 26, 0.65);
-}
-
 /* QCF Tajweed V4 live page: scroll within one page */
 .mushaf.tajweed-v4 .mscroll {
   overflow-y: auto;
@@ -1078,14 +1072,12 @@ html.phone .osd-bar { height: 14px; }
 .mushaf.tajweed-v4 .qcf-live-page {
   grid-column: 2;
   min-width: 0;
-}
-
-.mushaf.tajweed-v4 .qcf-live-page {
   width: 100%;
   min-height: 120vh;
   display: flex;
   flex-direction: column;
   direction: rtl;
+  color: #111;
 }
 
 .mushaf.tajweed-v4 .qcf-live-page .qcf-tajweed-line {
@@ -1095,7 +1087,7 @@ html.phone .osd-bar { height: 14px; }
   direction: rtl;
   white-space: nowrap;
   font-size: clamp(53px, 5vh, 60px);
-    line-height: 1.8;
+  line-height: 2.2;
   overflow-x: auto;
 }
 
@@ -1110,10 +1102,6 @@ html.phone .osd-bar { height: 14px; }
   justify-content: center;
   align-items: center;
   text-align: center;
-}
-
-.mushaf.tajweed-v4 .qcf-live-page {
-  color: #111;
 }
 
 .mushaf.tajweed-v4 .mscroll {
