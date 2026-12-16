@@ -2043,18 +2043,14 @@ var Quran = (function () {
             );
             tajweedLegend.appendChild(tajweedLegendHeader);
             var tajweedLegendItems = [
-              { color: "#537FFF", label: "مد طبيعي" },
-              { color: "#4050FF", label: "مد جائز" },
-              { color: "#bbb9b9", label: "حروف لا تُنطق" },
-              { color: "#000EBC", label: "مد لازم" },
-              { color: "#2144C1", label: "مد واجب" },
-              { color: "#DD0008", label: "قلقلة" },
-              { color: "#D500B7", label: "إخفاء شفوي" },
-              { color: "#9400A8", label: "إخفاء" },
-              { color: "#26BFFD", label: "إقلاب" },
-              { color: "#169200", label: "إدغام" },
-              { color: "#FF7E1E", label: "غُنّة" },
-              { color: "#7c7c7c", label: "إدغام متقاربين" },
+              { color: "#A5A5A5", label: "الحرف الساكن" },
+              { color: "#CE9E00", label: "مدّ حركتان" },
+              { color: "#FF7B00", label: "مد جائز المد (2 / 4 / 6 حركات)" },
+              { color: "#F40000", label: "مد واجب المد (4 أو 5 حركات)" },
+              { color: "#B50000", label: "المد اللازم (6 حركات)" },
+              { color: "#09B000", label: "غُنّة وإخفاء" },
+              { color: "#2FADFF", label: "قلقلة" },
+              { color: "#3F48E6", label: "تفخيم" },
             ];
             tajweedLegendItems.forEach(function (item) {
               var legendItem = h("div", {
