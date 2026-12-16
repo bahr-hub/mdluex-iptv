@@ -183,7 +183,22 @@ var Quran = (function () {
             };
           })
           .filter(function (recitation) {
-            return recitation && recitation.code !== JIBREEL.code;
+            if (!recitation || recitation.code === JIBREEL.code) return false;
+
+            var english = String(recitation.en || "")
+              .toLowerCase()
+              .replace(/[^a-z]/g, "");
+            var arabic = String(recitation.ar || "").replace(/[\u064B-\u065F\s]/g, "");
+            var code = String(recitation.code || "")
+              .split("/")[0]
+              .toLowerCase()
+              .replace(/[^a-z]/g, "");
+            var isMishary =
+              (/^mishar[yi]/.test(english) && english.indexOf("afas") !== -1) ||
+              (/^mishar[yi]/.test(code) && code.indexOf("afas") !== -1) ||
+              (arabic.indexOf("مشاري") !== -1 && arabic.indexOf("العفاسي") !== -1);
+
+            return !isMishary;
           });
 
         if (!mp3qReciters.length) {
@@ -1402,6 +1417,8 @@ var Quran = (function () {
 
         return App.menu(T("Choose a reciter"), items, {
           cls: "reciter-menu",
+          search: true,
+          searchPlaceholder: "Search reciters",
         });
       })
       .then(function (item) {

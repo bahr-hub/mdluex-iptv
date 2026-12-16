@@ -182,14 +182,42 @@ var App = (function () {
       modal(function (box, m) {
         box.appendChild(h('h2', { text: T(title), dir: 'auto' }));
         var list = h('div', { class: 'menu', 'data-zone': 'menu' });
+        var searchableItems = [];
+        var emptyMessage = null;
+        if (opts && opts.search) {
+          var search = h('input', {
+            class: 'menu-search focusable',
+            type: 'search',
+            placeholder: T(opts.searchPlaceholder || 'Search'),
+            'aria-label': T(opts.searchPlaceholder || 'Search'),
+            'data-autofocus': '1',
+          });
+          search.addEventListener('input', function () {
+            var query = search.value.trim().toLocaleLowerCase();
+            var shown = 0;
+            searchableItems.forEach(function (row) {
+              var matches = !query || row.label.toLocaleLowerCase().indexOf(query) !== -1;
+              row.el.style.display = matches ? '' : 'none';
+              if (matches) shown++;
+            });
+            if (emptyMessage) emptyMessage.style.display = shown ? 'none' : '';
+          });
+          box.appendChild(search);
+        }
         var firstChecked = null;
         items.forEach(function (it) {
           if (it.head) { list.appendChild(h('div', { class: 'menu-head', text: T(it.head) })); return; }
           var el = h('div', { class: 'menu-item' + (it.checked ? ' checked' : '') }, [h('span', { text: T(it.label), dir: 'auto' }), it.value ? h('span', { class: 'v', text: T(it.value), dir: 'auto' }) : null]);
           Focus.make(el, function () { m.close(it); if (it.onSelect) it.onSelect(it); });
+          if (opts && opts.search) searchableItems.push({ el: el, label: String(it.label || '').toLocaleLowerCase() });
           if (it.checked && !firstChecked) { firstChecked = el; el.setAttribute('data-autofocus', '1'); }
           list.appendChild(el);
         });
+        if (opts && opts.search) {
+          emptyMessage = h('div', { class: 'menu-empty', text: T('No reciters found') });
+          emptyMessage.style.display = 'none';
+          list.appendChild(emptyMessage);
+        }
         box.appendChild(list);
       }, { onClose: res, cls: opts && opts.cls });
     });
