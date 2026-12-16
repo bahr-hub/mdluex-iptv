@@ -1,10 +1,11 @@
-/* Quran reader: a Madani mushaf layout with live verse and word highlighting. Quran.com supplies the text,
-   page data and most recitations; Muhammad Jibreel uses matched audio and word timings from MP3Quran. */
+/* Quran reader: Quran.com supplies text and page data; MP3Quran supplies reciters and recitation audio. */
 var Quran = (function () {
   var API = "https://api.quran.com/api/v4";
+  var MP3Q_API = "https://api.mp3quran.net/v4";
   var QF_PROXY = "https://mdluex-iptvs.vercel.app/api/quran";
-  var qfReciters = null;
-  var qfRecitersLoading = null;
+  var DEFAULT_RECITER_ID = "mp3q:muhammad-minshawi/r1";
+  var mp3qReciters = null;
+  var mp3qRecitersLoading = null;
 
   var tafsirCatalogCache = null;
 
@@ -133,61 +134,97 @@ var Quran = (function () {
     return source.replace(/<[^>]*>/g, "").trim();
   }
 
-  function loadQfReciters() {
-    if (qfReciters) return Promise.resolve(qfReciters);
-    if (qfRecitersLoading) return qfRecitersLoading;
+  function loadMp3qReciters() {
+    if (mp3qReciters) return Promise.resolve(mp3qReciters);
+    if (mp3qRecitersLoading) return mp3qRecitersLoading;
 
-    qfRecitersLoading = getJSON(QF_PROXY + "/reciters")
-      .then(function (data) {
-        var list = data && Array.isArray(data.reciters) ? data.reciters : [];
+    mp3qRecitersLoading = Promise.all([
+      getJSON(MP3Q_API + "/reciters?locale=ar&all=true"),
+      getJSON(
+        MP3Q_API +
+          "/recitations?locale=ar&riwayah=hafs_an_asim&has=ayah_timings&all=true",
+      ),
+    ])
+      .then(function (results) {
+        var people = (results[0] && results[0].data) || [];
+        var recitations = (results[1] && results[1].data) || [];
+        var peopleByCode = {};
 
-        qfReciters = list
-          .filter(function (r) {
-            return r && Number.isFinite(Number(r.id));
+        people.forEach(function (person) {
+          if (person && person.code) peopleByCode[person.code] = person;
+        });
+
+        mp3qReciters = recitations
+          .filter(function (recitation) {
+            return (
+              recitation &&
+              recitation.code &&
+              recitation.has_ayah_timings &&
+              recitation.coverage &&
+              recitation.coverage.complete === true &&
+              Array.isArray(recitation.riwayahs) &&
+              recitation.riwayahs.some(function (riwayah) {
+                return riwayah && riwayah.code === "hafs_an_asim";
+              })
+            );
           })
-          .filter(function (r) {
-            // These three Quran Foundation tracks have verse timings that do
-            // not line up with their audio recordings.
-            return [2, 158, 175].indexOf(Number(r.id)) === -1;
-          })
-          .map(function (r) {
-            var translated = r.translated_name || {};
-            var arabicName =
-              translated.language_name === "arabic" && translated.name
-                ? translated.name
-                : r.name;
+          .map(function (recitation) {
+            var reciterCode = String(recitation.code).split("/")[0];
+            var person = peopleByCode[reciterCode];
+            if (!person) return null;
 
             return {
-              id: Number(r.id),
-              ar: arabicName || r.name,
-              en: r.name || arabicName,
-              style: r.style && r.style.name ? r.style.name : "",
+              id: "mp3q:" + recitation.code,
+              code: recitation.code,
+              source: "mp3q",
+              ar: person.name || person.name_latin,
+              en: person.name_latin || person.name,
+              style: recitation.style || "",
             };
+          })
+          .filter(function (recitation) {
+            return recitation && recitation.code !== JIBREEL.code;
           });
 
-        if (!qfReciters.length) {
-          throw new Error("Quran Foundation returned no reciters");
+        if (!mp3qReciters.length) {
+          throw new Error("MP3Quran returned no Hafs recitations with timings");
         }
-
-        return qfReciters;
+        return mp3qReciters;
       })
       .catch(function (error) {
-        qfRecitersLoading = null;
+        mp3qRecitersLoading = null;
+        console.warn("MP3Quran reciters could not be loaded:", error);
         throw error;
       });
 
-    return qfRecitersLoading;
+    return mp3qRecitersLoading;
   }
+
   /* MP3Quran's matched Murattal audio and word timing release for Muhammad Jibreel. */
   var JIBREEL = {
     id: "mp3q:111",
     ar: "محمد جبريل",
     en: "Muhammad Jibreel",
+    source: "mp3q",
     code: "muhammad-jibreel/r1",
   };
+  var MINSHAWI = {
+    id: DEFAULT_RECITER_ID,
+    ar: "محمد صديق المنشاوي",
+    en: "Muhammad Siddiq al-Minshawi",
+    style: "Murattal",
+    source: "mp3q",
+    code: "muhammad-minshawi/r1",
+  };
   function allReciters() {
-    return loadQfReciters().then(function (list) {
-      return list.concat([JIBREEL]);
+    return loadMp3qReciters().catch(function () {
+      return [];
+    }).then(function (list) {
+      return list
+        .filter(function (reciter) {
+          return reciter.code !== MINSHAWI.code;
+        })
+        .concat([MINSHAWI, JIBREEL]);
     });
   }
   /* every reciter in three groups: each word lights up (Quran.com), each verse lights up, no highlighting */
@@ -352,9 +389,9 @@ var Quran = (function () {
       ? 300
       : 100;
   function prefs() {
-    return Object.assign(
+    var settings = Object.assign(
       {
-        reciter: 6,
+        reciter: DEFAULT_RECITER_ID,
         qsize: 64,
         autoNext: true,
         repeat: false,
@@ -367,6 +404,11 @@ var Quran = (function () {
       },
       Store.settings().quran || {},
     );
+    // Migrate saved numeric Quran Foundation reciter IDs to the new default.
+    if (String(settings.reciter || "").indexOf("mp3q:") !== 0) {
+      settings.reciter = DEFAULT_RECITER_ID;
+    }
+    return settings;
   }
   function setPref(k, v) {
     var p = prefs();
@@ -376,18 +418,28 @@ var Quran = (function () {
   }
   function reciter(id) {
     id = id || prefs().reciter;
-    if (String(id) === JIBREEL.id) return JIBREEL;
-    id = Number(id);
-
-    if (!qfReciters || !qfReciters.length) {
-      return { id: id, ar: "", en: "" };
+    if (String(id).indexOf("mp3q:") === 0) {
+      if (String(id) === JIBREEL.id) return JIBREEL;
+      if (String(id) === DEFAULT_RECITER_ID) {
+        return (
+          (mp3qReciters || []).filter(function (r) {
+            return r.id === DEFAULT_RECITER_ID;
+          })[0] || MINSHAWI
+        );
+      }
+      return (
+        (mp3qReciters || []).filter(function (r) {
+          return r.id === String(id);
+        })[0] || {
+          id: String(id),
+          code: String(id).slice(5),
+          source: "mp3q",
+          ar: "",
+          en: "",
+        }
+      );
     }
-
-    return (
-      qfReciters.filter(function (r) {
-        return r.id === id;
-      })[0] || qfReciters[0]
-    );
+    return reciter(DEFAULT_RECITER_ID);
   }
   function reciterName(r) {
     return I18N.rtl ? r.ar : r.en;
@@ -896,16 +948,20 @@ var Quran = (function () {
     var k = rid + ":" + ch;
     if (audioCache[k]) return audioCache[k];
 
-    if (String(rid) === JIBREEL.id) {
+    var selectedReciter = reciter(rid);
+    if (selectedReciter.source === "mp3q") {
       var mp3qBase =
-        "https://api.mp3quran.net/v4/recitations/" +
-        JIBREEL.code +
+        MP3Q_API +
+        "/recitations/" +
+        selectedReciter.code +
         "/surahs/" +
         encodeURIComponent(ch);
       audioCache[k] = Promise.all([
         getJSON(mp3qBase),
         getJSON(mp3qBase + "/ayah-timings"),
-        getJSON(mp3qBase + "/word-timings"),
+        getJSON(mp3qBase + "/word-timings").catch(function () {
+          return null;
+        }),
       ])
         .then(function (results) {
           var file =
@@ -923,15 +979,10 @@ var Quran = (function () {
               results[2].data.words,
             wordsByAyah = {};
 
-          if (
-            !file ||
-            !file.url ||
-            !Array.isArray(ayahs) ||
-            !Array.isArray(wordRows)
-          )
-            throw new Error("Word timings are unavailable for this recitation");
+          if (!file || !file.url || !Array.isArray(ayahs))
+            throw new Error("Audio or verse timings are unavailable for this recitation");
 
-          wordRows.forEach(function (row) {
+          (Array.isArray(wordRows) ? wordRows : []).forEach(function (row) {
             if (!Array.isArray(row) || row.length < 4 || Number(row[0]) < 1)
               return;
             var n = Number(row[0]);
@@ -967,51 +1018,7 @@ var Quran = (function () {
       return audioCache[k];
     }
 
-    var url =
-      QF_PROXY +
-      "/chapter?reciterId=" +
-      encodeURIComponent(rid) +
-      "&chapter=" +
-      encodeURIComponent(ch);
-
-    audioCache[k] = getJSON(url)
-      .then(function (data) {
-        var a = data && data.audio_file;
-
-        if (!a || !a.audio_url) {
-          throw new Error(
-            "No audio file was returned for this reciter and chapter",
-          );
-        }
-
-        return {
-          url: a.audio_url,
-          verses: (a.timestamps || []).map(function (t) {
-            return {
-              n: +String(t.verse_key).split(":")[1],
-              from: +t.timestamp_from,
-              to: +t.timestamp_to,
-              words: (t.segments || [])
-                .filter(function (s) {
-                  return Array.isArray(s) && s.length >= 3;
-                })
-                .map(function (s) {
-                  return {
-                    p: +s[0],
-                    from: +s[1],
-                    to: +s[2],
-                  };
-                }),
-            };
-          }),
-        };
-      })
-      .catch(function (error) {
-        delete audioCache[k];
-        throw error;
-      });
-
-    return audioCache[k];
+    return Promise.reject(new Error("Choose an MP3Quran reciter"));
   }
 
   /* ---------- audio: one <audio> element, polled ~12 times a second to follow the recitation ---------- */
@@ -1384,6 +1391,7 @@ var Quran = (function () {
               label += "  " + r.ar;
             }
             if (r.style) label += " (" + r.style + ")";
+            if (r.source === "mp3q") label += " · MP3Quran";
 
             return {
               label: label,
