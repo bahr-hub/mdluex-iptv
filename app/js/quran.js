@@ -2045,12 +2045,12 @@ var Quran = (function () {
             var tajweedLegendItems = [
               { color: "#A5A5A5", label: "الحرف الساكن" },
               { color: "#CE9E00", label: "مدّ حركتان" },
-              { color: "#FF7B00", label: "مد جائز المد (2 / 4 / 6 حركات)" },
-              { color: "#F40000", label: "مد واجب المد (4 أو 5 حركات)" },
-              { color: "#B50000", label: "المد اللازم (6 حركات)" },
+              { color: "#F40000", label: "مد واجب المد 4 أو 5 حركات" },
+              { color: "#B50000", label: "المد اللازم 6 حركات" },
               { color: "#09B000", label: "غُنّة وإخفاء" },
               { color: "#2FADFF", label: "قلقلة" },
               { color: "#3F48E6", label: "تفخيم" },
+              { color: "#FF7B00", label: "مد جائز المد 2 / 4 / 6 حركات" },
             ];
             tajweedLegendItems.forEach(function (item) {
               var legendItem = h("div", {

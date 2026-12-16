@@ -659,19 +659,17 @@ var App = (function () {
       },
       { passive: true },
     );
-    /*document.addEventListener('mouseover', function (e) {
-      if (Date.now() - moved > 200) return;
-      var el = e.target.closest && e.target.closest('.focusable');
-      if (!el || el === Focus.current || el.tagName === 'INPUT' || !Focus.root().contains(el)) return;
-      Focus.set(el, { noScroll: true });*/
-    var marked = null;
     document.addEventListener("mouseover", function (e) {
+      if (Date.now() - moved > 200) return;
       var el = e.target.closest && e.target.closest(".focusable");
-      if (el && !Focus.root().contains(el)) el = null;
-      if (marked === el) return;
-      if (marked) marked.classList.remove("pointer-marked");
-      marked = el;
-      if (marked) marked.classList.add("pointer-marked");
+      if (
+        !el ||
+        el === Focus.current ||
+        el.tagName === "INPUT" ||
+        !Focus.root().contains(el)
+      )
+        return;
+      Focus.set(el, { noScroll: true });
     });
     document.addEventListener(
       "wheel",
