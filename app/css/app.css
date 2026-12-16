@@ -1354,7 +1354,7 @@ html.phone .osd-bar { height: 14px; }
   gap: 0.25rem 0.75rem;
   margin-top: 1rem;
   padding-top: 0.65rem;
-  border-top: 1px solid rgba(168, 37, 29, 0.3);
+  border-right: 1px solid rgba(168, 37, 29, 0.3);
   font-size: clamp(12px, 0.95vw, 16px);
   line-height: 1.35;
 }
@@ -1400,10 +1400,8 @@ html.phone .osd-bar { height: 14px; }
   overflow: auto;
   box-sizing: border-box;
   padding: 0.7rem 0.85rem;
-  border: 1px solid rgba(168, 37, 29, 0.45);
-  border-radius: 10px;
+  border-radius: 1px;
   background: rgba(252, 248, 220, 0.97);
-  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
   direction: rtl;
 }
 
@@ -1441,7 +1439,7 @@ html.phone .osd-bar { height: 14px; }
 
 /* Match the screenshot's marked box: tafsir-column width, clearer type. */
 .mushaf.tajweed-v4 .qcf-tajweed-legend {
-  left: 40px !important;
+  left: 22px !important;
   /* keep your current start value if different */
   right: 72px !important;
   /* leave a gap before the right-side decoration */
@@ -1499,9 +1497,7 @@ html.phone .osd-bar { height: 14px; }
   width: min(30vw, 560px);
   height: 155px;
   max-height: none;
-
   box-sizing: border-box;
-
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: auto repeat(6, 1fr);
@@ -1511,10 +1507,8 @@ html.phone .osd-bar { height: 14px; }
   padding: 6px 10px;
   overflow: hidden;
   /* no scrollbar */
-  border: 1px solid rgba(168, 37, 29, 0.45);
-  border-radius: 9px;
+  border-radius: 1px;
   background: rgba(252, 248, 220, 0.98);
-  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
   font-size: 16px;
   line-height: 1.08;
   direction: rtl;
