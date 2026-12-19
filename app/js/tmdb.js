@@ -10,7 +10,7 @@ var Tmdb = (function () {
   function enabled() { return !!TMDB_KEY; }
   function lang() { return typeof I18N !== 'undefined' && I18N.lang === 'ar' ? 'ar' : 'en-US'; }
 
-  var mem = {};
+  var mem = {}, memOrder = [], MEM_MAX = 80;   // the newest answers only (each can hold a whole cast list)
   function get(path, params) {
     if (!enabled()) return Promise.reject(new Error('TMDB is off'));
     var q = [];
@@ -28,6 +28,8 @@ var Tmdb = (function () {
     mem[ck] = (typeof Cache === 'undefined' ? net() : Cache.getData(ck).then(function (s) {
       return s && s.v && Date.now() - s.t < KEEP ? s.v : net();
     }, net)).catch(function (e) { delete mem[ck]; throw e; });
+    memOrder.push(ck);
+    while (memOrder.length > MEM_MAX) delete mem[memOrder.shift()];
     return mem[ck];
   }
 
@@ -121,8 +123,11 @@ var Tmdb = (function () {
   }
   function empty(v) { return v == null || v === '' || v === '0' || v === 0 || (Array.isArray(v) && !v.length); }
   var NEEDED = ['plot', 'genre', 'rating', 'cast', 'director', 'youtube_trailer', 'backdrop_path', 'releasedate', 'releaseDate', 'duration_secs', 'cover', 'movie_image'];
+  function arabic(s) { return /[\u0600-\u06FF]/.test(String(s || '')); }
   function needs(info) {
     info = info || {};
+    // the app in Arabic and the provider's story in another language: TMDB's Arabic one is wanted
+    if (lang() === 'ar' && !arabic(info.plot)) return true;
     return empty(info.plot) || empty(info.youtube_trailer) || empty(info.backdrop_path) || empty(info.rating) || empty(info.cast);
   }
   /* the provider's info with every empty field filled from TMDB (never replacing what the provider gave) */
@@ -135,6 +140,11 @@ var Tmdb = (function () {
         if (!d) return info;
         var t = asInfo(type, d);
         NEEDED.forEach(function (k) { if (k in t && empty(info[k]) && !empty(t[k])) info[k] = t[k]; });
+        // Arabic app: the story and the kinds in Arabic when TMDB has them (the provider's own Arabic text is kept)
+        if (lang() === 'ar') {
+          if (arabic(t.plot) && !arabic(info.plot)) info.plot = t.plot;
+          if (arabic(t.genre) && !arabic(info.genre)) info.genre = t.genre;
+        }
         if (!info.tmdb_id) info.tmdb_id = t.tmdb_id;
         return info;
       }, function () { return info; });
@@ -176,22 +186,32 @@ var Tmdb = (function () {
     })).then(function (pages) { return [].concat.apply([], pages); });
   }
   /* index of the playlist's titles: by TMDB id when the provider gives it, and by cleaned-up name */
+  /* (built a few thousand titles at a time, with a breath between: in one go a big playlist froze the TV for seconds
+      the first time "Trending" or a person's page opened) */
   var indexes = {};
   function indexOf(type, all) {
     var ix = indexes[type];
-    if (ix && ix.all === all && ix.n === all.length) return ix;   // the same list (a new playlist is a new list)
-    ix = { all: all, n: all.length, byId: {}, byName: {} };
-    all.forEach(function (x) {
-      var id = +(x.tmdb || x.tmdb_id || 0);
-      if (id && !ix.byId[id]) ix.byId[id] = x;
-      var k = key(x.name);
-      if (k) (ix.byName[k] = ix.byName[k] || []).push(x);
+    if (ix && ix.all === all && ix.n === all.length) return ix.ready;   // the same list (a new playlist is a new list)
+    ix = indexes[type] = { all: all, n: all.length, byId: {}, byName: {} };
+    ix.ready = new Promise(function (res) {
+      var i = 0, n = all.length;
+      (function part() {
+        for (var end = Math.min(n, i + 3000); i < end; i++) {
+          var x = all[i], id = +(x.tmdb || x.tmdb_id || 0);
+          if (id && !ix.byId[id]) ix.byId[id] = x;
+          var k = key(x.name);
+          if (k) (ix.byName[k] = ix.byName[k] || []).push(x);
+        }
+        if (i < n) setTimeout(part, 0); else res(ix);
+      })();
     });
-    indexes[type] = ix;
-    return ix;
+    return ix.ready;
   }
   function matchAll(type, list, all) {
-    var ix = indexOf(type, all), seen = {}, out = [];
+    return indexOf(type, all).then(function (ix) { return matchIn(ix, list); });
+  }
+  function matchIn(ix, list) {
+    var seen = {}, out = [];
     list.forEach(function (t) {
       var hit = ix.byId[t.id];
       if (!hit) {
@@ -210,5 +230,65 @@ var Tmdb = (function () {
   }
   function services() { return SERVICES.map(function (s) { return { id: s.id, name: s.name }; }); }
 
-  return { enabled: enabled, fill: fill, trending: trending, services: services, clean: clean };
+  /* ---------- people: the cast and makers of a title, and every title of a person that is in the playlist ---------- */
+  function face(p) { return p ? IMG + 'w185' + p : ''; }
+  /* the director(s) or creators first, then the cast in billing order: { id, name, role, img } */
+  function peopleOf(type, d) {
+    var out = [], seen = {};
+    function add(x, role) {
+      if (!x || !x.name || seen[x.id]) return;
+      seen[x.id] = 1;
+      out.push({ id: x.id, name: x.name, role: role || '', img: face(x.profile_path) });
+    }
+    var crew = (d.credits && d.credits.crew) || [];
+    if (type === 'movie') crew.filter(function (c) { return c.job === 'Director'; }).slice(0, 2).forEach(function (x) { add(x, 'Director'); });
+    else (d.created_by || []).slice(0, 2).forEach(function (x) { add(x, 'Creator'); });
+    ((d.credits && d.credits.cast) || []).slice(0, 12).forEach(function (x) { add(x, x.character || ''); });
+    return out;
+  }
+  function people(type, item, info) {
+    info = info || {};
+    if (!enabled()) return Promise.resolve([]);
+    return idFor(type, { name: item.name, year: item.year || info.releasedate || info.releaseDate, tmdb: info.tmdb_id || info.tmdb || item.tmdb })
+      .then(function (id) { return id ? details(type, id) : null; })
+      .then(function (d) { return d ? peopleOf(type, d) : []; })
+      .then(null, function () { return []; });
+  }
+  function findPeople(name) {
+    return get('/search/person', { query: name, include_adult: 'false', language: lang() }).then(function (d) {
+      return (d.results || []).map(function (p) { return { id: p.id, name: p.name, img: face(p.profile_path), dept: p.known_for_department || '' }; });
+    });
+  }
+  var MAKER = /^(Director|Creator|Writer|Screenplay|Story)$/;
+  /* person: { id } or only { name } (a name from the provider's own cast line). Gives { id, name, img, movies, series }:
+     the playlist's own raw items, the person's best-known first. Talk shows and news are left out for actors. */
+  function personTitles(person, allMovies, allSeries) {
+    var who = person.id ? Promise.resolve(person) : findPeople(person.name).then(function (r) { return r[0] || null; });
+    return who.then(function (p) {
+      if (!p) return { id: 0, name: person.name, img: '', movies: [], series: [] };
+      return get('/person/' + p.id + '/combined_credits', { language: 'en-US' }).then(function (d) {
+        var list = (d.cast || []).filter(function (x) { var g = x.genre_ids || []; return g.indexOf(10767) < 0 && g.indexOf(10763) < 0; })
+          .concat((d.crew || []).filter(function (x) { return MAKER.test(x.job || ''); }))
+          .sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); });
+        return Promise.all([matchAll('movie', list.filter(function (x) { return x.media_type === 'movie'; }), allMovies || []),
+          matchAll('series', list.filter(function (x) { return x.media_type === 'tv'; }), allSeries || [])]).then(function (m) {
+          return { id: p.id, name: p.name || person.name, img: p.img || person.img || '', movies: m[0], series: m[1] };
+        });
+      });
+    });
+  }
+  /* people whose name matches what was typed and who have at least one title in the playlist (the 4 best matches) */
+  function searchPeople(q, allMovies, allSeries) {
+    if (!enabled()) return Promise.resolve([]);
+    return findPeople(q).then(function (r) {
+      return Promise.all(r.slice(0, 4).map(function (p) {
+        return personTitles(p, allMovies, allSeries).then(null, function () { return null; });
+      }));
+    }).then(function (l) {
+      return l.filter(function (p) { return p && (p.movies.length || p.series.length); });
+    }, function () { return []; });
+  }
+
+  return { enabled: enabled, fill: fill, trending: trending, services: services, clean: clean,
+    people: people, personTitles: personTitles, searchPeople: searchPeople };
 })();

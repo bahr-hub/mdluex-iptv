@@ -12,9 +12,10 @@ var Focus = (function () {
     return r.width > 0 && r.height > 0;
   }
   // each candidate's box is measured once per key press and reused when picking the nearest (e._r)
-  function candidates(scope) {
+  // (skip: a zone whose own items are not wanted — a grid thousands of cards deep is then not measured at all)
+  function candidates(scope, skip) {
     return Array.prototype.filter.call((scope || root()).querySelectorAll('.focusable'), function (e) {
-      if (e.classList.contains('disabled') || !e.isConnected) return false;
+      if (e.classList.contains('disabled') || !e.isConnected || (skip && e.parentNode === skip)) return false;
       var r = e._r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     });
@@ -50,10 +51,13 @@ var Focus = (function () {
     var paged = el.closest('.page-scroll');
     if (paged && !(opts && opts.noScroll)) pageTo(paged, el);
     else if (!(opts && opts.noScroll) && !el.closest('#sidebar')) {
-      try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { el.scrollIntoView(false); }
-      // under a fixed banner: snap the focused row to the top of the scrolling area
+      // under a fixed banner: the focused row moves to the top of the scrolling area, gliding there so it is plain
+      // that the screen moved down (or up)
       var rowsBox = el.closest('.billboard-layout > .rows'), rowEl = el.closest('.row');
-      if (rowsBox && rowEl) rowsBox.scrollTop = Math.max(0, rowEl.offsetTop - 6);
+      var from = rowsBox ? rowsBox.scrollTop : 0;
+      try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { el.scrollIntoView(false); }
+      if (rowsBox && rowEl) { rowsBox.scrollTop = from; glide(rowsBox, Math.max(0, rowEl.offsetTop - 6)); }
+      else clearOfHints(el);
       // back on the first item of a scrolling page: show the page from the very top (headings included)
       var page = el.closest('.scroll-y');
       if (page && !rowsBox && page.querySelector('.focusable') === el) page.scrollTop = 0;
@@ -71,6 +75,44 @@ var Focus = (function () {
     if (page.querySelector('.focusable') === el) { page.scrollTop = 0; return; }
     if (r.bottom > pr.bottom - edge) page.scrollTop += (r.top - pr.top - keep) * k;
     else if (r.top < pr.top + edge) page.scrollTop -= (pr.bottom - r.bottom - keep) * k;
+  }
+
+  /* scroll a box to a place over a fifth of a second; at once when keys come fast (a held key must not lag behind) */
+  var glideRaf = 0, glideAt = 0, glideT = 0;
+  function glide(box, to) {
+    var now = Date.now(), from = box.scrollTop, quick = now - glideAt < 260;
+    glideAt = now;
+    if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = 0; }
+    clearTimeout(glideT);
+    if (quick || Math.abs(to - from) < 3 || !window.requestAnimationFrame || getComputedStyle(box).overflowY === 'auto') { box.scrollTop = to; return; }
+    var t0 = 0, ms = 200, done = false;
+    glideRaf = requestAnimationFrame(function step(ts) {
+      if (done) return;
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+      box.scrollTop = from + (to - from) * e;
+      if (p < 1) glideRaf = requestAnimationFrame(step); else { glideRaf = 0; done = true; }
+    });
+    // (frames can stop coming, when the app is not in front: the list must still end up in its place)
+    clearTimeout(glideT);
+    glideT = setTimeout(function () { if (!done) { done = true; if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = 0; } box.scrollTop = to; } }, 450);
+  }
+  /* The focused item never sits under the hint bar at the bottom of the screen (the last card of a list was cut by
+     it): the list is moved up a little more when it does. */
+  function clearOfHints(el) {
+    if (!el.closest('#view')) return;
+    var st = document.getElementById('stage'), hb = document.getElementById('hintbar');
+    if (!st) return;
+    var sr = st.getBoundingClientRect(), k = sr.width / (st.offsetWidth || 1) || 1;
+    var limit = (hb && hb.offsetHeight ? hb.getBoundingClientRect().top : sr.bottom) - 34 * k;   // (room for the zoom of the focused item)
+    var over = el.getBoundingClientRect().bottom - limit;
+    if (over <= 0) return;
+    for (var p = el.parentNode; p && p !== st && p.nodeType === 1; p = p.parentNode) {
+      if (p.scrollHeight <= p.clientHeight + 1) continue;
+      var before = p.scrollTop;
+      p.scrollTop = before + over / k;
+      if (p.scrollTop !== before) return;
+    }
   }
 
   function pick(c, list, dir) {
@@ -105,7 +147,7 @@ var Focus = (function () {
     var best = z ? pick(cur, (near(z) || candidates(z)).filter(function (e) { return e !== current && zoneOf(e) === z; }), dir) : null;
     if (!best) {
       // (when the current item has no zone, e.g. a form in a pop-up, every other item is a candidate)
-      best = pick(cur, candidates(r).filter(function (e) { return e !== current && (!z || zoneOf(e) !== z); }), dir);
+      best = pick(cur, candidates(r, z).filter(function (e) { return e !== current && (!z || zoneOf(e) !== z); }), dir);
       if (best) best = restoreZone(zoneOf(best), best);
     }
     if (best) { set(best); return true; }

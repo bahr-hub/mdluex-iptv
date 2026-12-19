@@ -33,7 +33,8 @@ var Platform = (function () {
 
   return {
     name: name,
-    version: '1.6.11',
+    luna: name === 'webos' ? luna : null,   // LG system services (the player asks the TV's media service for subtitles)
+    version: '1.6.12',
     device: device,
     fireTV: device === 'firetv',
     colorKeys: colorKeys,

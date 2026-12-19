@@ -118,6 +118,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setSupportZoom(false);
         web.setInitialScale(0);
+        webUa = s.getUserAgentString();   // the browser's own name, before the app's tag is added (see playerNames)
         s.setUserAgentString(s.getUserAgentString() + " MdluexAndroidTV/" + BuildConfigVersion.NAME);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient());
@@ -302,20 +303,53 @@ public class MainActivity extends Activity {
     /* headers for the next streams (a Stalker portal's MAG user agent and MAC cookie); set by the app before each play */
     private volatile String playHeaders = "{}";
 
-    private void startPlayer(String url, long startMs, boolean live) { startPlayer(url, startMs, live, false); }
+    /* Some providers answer a player they do not know with an error ("bad HTTP status", mostly 403): the same channel
+       plays on a TV and fails on a phone. So when a stream is refused, it is asked again as the players providers
+       expect (VLC, a browser, FFmpeg, OkHttp), and the one that worked is remembered for that server. */
+    private String[] playerNames() {
+        return new String[] {
+            "MdluexIPTV-AndroidTV/" + BuildConfigVersion.NAME,
+            "VLC/3.0.21 LibVLC/3.0.21",
+            webUa == null || webUa.isEmpty() ? "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" : webUa,
+            "Lavf/60.16.100",
+            "okhttp/4.12.0"
+        };
+    }
+    private String webUa = "";
+    private final java.util.Map<String, Integer> nameFor = new java.util.HashMap<>();
+    private static String hostOf(String url) { try { String h = Uri.parse(url).getHost(); return h == null ? "" : h; } catch (Exception e) { return ""; } }
+    private int savedName(String host) {
+        Integer i = nameFor.get(host);
+        if (i != null) return i;
+        try { return getSharedPreferences("mdx-player", MODE_PRIVATE).getInt("ua:" + host, 0); } catch (Exception e) { return 0; }
+    }
+    private void saveName(String host, int i) {
+        Integer was = nameFor.get(host);
+        if (was != null && was == i) return;
+        nameFor.put(host, i);
+        try { getSharedPreferences("mdx-player", MODE_PRIVATE).edit().putInt("ua:" + host, i).apply(); } catch (Exception ignored) {}
+    }
+
+    private void startPlayer(String url, long startMs, boolean live) { startPlayer(url, startMs, live, false, -1); }
+    private void startPlayer(String url, long startMs, boolean live, boolean asHls) { startPlayer(url, startMs, live, asHls, -1); }
 
     /* asHls: play the address as HLS whatever its name says. Some servers answer a .ts (or .mp4/.mkv) address with
        an HLS playlist; ExoPlayer then fails with PARSING_CONTAINER_UNSUPPORTED, and the same address is tried as HLS. */
-    private void startPlayer(String url, long startMs, boolean live, boolean asHls) {
+    private void startPlayer(String url, long startMs, boolean live, boolean asHls, int nameIdx) {
         releasePlayer();
         final String srcUrl = url; final long srcStart = startMs; final boolean srcLive = live, srcHls = asHls;
-        String ua = "MdluexIPTV-AndroidTV/" + BuildConfigVersion.NAME;
+        final String srcHost = hostOf(url);
+        final String[] names = playerNames();
+        final int srcName = Math.max(0, Math.min(names.length - 1, nameIdx >= 0 ? nameIdx : savedName(srcHost)));
+        String ua = names[srcName];
+        boolean own = false;   // a portal's own player name is never replaced
         java.util.Map<String, String> extra = new java.util.HashMap<>();
         try {
             JSONObject hs = new JSONObject(playHeaders);
             java.util.Iterator<String> keys = hs.keys();
-            while (keys.hasNext()) { String k = keys.next(); if ("User-Agent".equalsIgnoreCase(k)) ua = hs.optString(k); else extra.put(k, hs.optString(k)); }
+            while (keys.hasNext()) { String k = keys.next(); if ("User-Agent".equalsIgnoreCase(k)) { ua = hs.optString(k); own = true; } else extra.put(k, hs.optString(k)); }
         } catch (Exception ignored) {}
+        final boolean ownName = own;
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(ua)
                 .setDefaultRequestProperties(extra)
@@ -358,7 +392,7 @@ public class MainActivity extends Activity {
                 if (st == Player.STATE_BUFFERING) js("buffering", true);
                 if (st == Player.STATE_READY) {
                     js("buffering", false);
-                    if (!readySent) { readySent = true; js("ready", 0); }
+                    if (!readySent) { readySent = true; js("ready", 0); if (!ownName) saveName(srcHost, srcName); }
                 }
                 if (st == Player.STATE_ENDED) js("end", 0);
             }
@@ -366,10 +400,19 @@ public class MainActivity extends Activity {
                 if (!srcHls && !srcUrl.toLowerCase().contains(".m3u8")
                         && err.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
                     long at = srcLive || player == null ? 0 : Math.max(srcStart, player.getCurrentPosition());
-                    main.post(() -> startPlayer(srcUrl, at, srcLive, true));
+                    main.post(() -> startPlayer(srcUrl, at, srcLive, true, srcName));
                     return;
                 }
-                js("error", "Playback error: " + err.getErrorCodeName());
+                int http = 0;
+                for (Throwable c = err; c != null; c = c.getCause()) {
+                    if (c instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) { http = ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) c).responseCode; break; }
+                }
+                // refused before it ever played: ask as the next kind of player (not for 404: the address itself is wrong)
+                if (err.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS && !readySent && !ownName && http != 404 && srcName + 1 < names.length) {
+                    main.post(() -> startPlayer(srcUrl, srcStart, srcLive, srcHls, srcName + 1));
+                    return;
+                }
+                js("error", "Playback error: " + err.getErrorCodeName() + (http > 0 ? " (HTTP " + http + ")" : ""));
             }
             @Override public void onCues(CueGroup cues) {
                 StringBuilder sb = new StringBuilder();

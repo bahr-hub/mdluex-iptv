@@ -227,10 +227,14 @@ var Channel = (function () {
      falls back to YouTube's player. */
   var YT_APP = { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30, osName: 'Android', osVersion: '11' };
   // YouTube now and then answers without the 360p stream (seen on a Samsung TV): ask again, up to 3 times in all
+  /* FULL: asked with this option, YouTube's answer has the 360p file again and streams that can be read to their end
+     (found 2026-12-20: without it only about the first minute of a video could be read). If YouTube ever refuses
+     the option, the plain request is the last try. */
+  var FULL = '2AMB';
   function stream(id) {
-    return streamOnce(id).catch(function () { return streamOnce(id); }).catch(function () { return streamOnce(id); });
+    return streamOnce(id, FULL).catch(function () { return streamOnce(id, FULL); }).catch(function () { return streamOnce(id, null); });
   }
-  function streamOnce(id) {
+  function streamOnce(id, params) {
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
       x.open('POST', 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false', true);
@@ -246,16 +250,54 @@ var Channel = (function () {
         if (live && sd.hlsManifestUrl) { resolve({ url: sd.hlsManifestUrl, live: true }); return; }
         var muxed = (sd.formats || []).filter(function (f) { return f.url && /^video\/mp4/.test(f.mimeType || ''); })
           .sort(function (a, b) { return (b.height || 0) - (a.height || 0); });
-        if (!muxed.length) { reject(new Error('no stream')); return; }
-        resolve({ url: muxed[0].url, live: false, height: muxed[0].height || 360,
+        /* The separate streams (picture only, and sound only), for HD: H.264 picture and AAC sound in MP4, each with
+           the index of its pieces. A TV decodes up to 1920x1080, so an upright video's taller versions are left out.
+           q: the quality as YouTube names it (720 for 1280x720, and for an upright 720x1280). */
+        var fmt = function (f) {
+          return { url: f.url, mime: f.mimeType, indexStart: +f.indexRange.start, indexEnd: +f.indexRange.end, size: +f.contentLength || 0,
+            q: parseInt(f.qualityLabel, 10) || Math.min(f.width || 0, f.height || 0), w: f.width || 0, h: f.height || 0, bitrate: f.bitrate || 0 };
+        };
+        var parts = (sd.adaptiveFormats || []).filter(function (f) { return f.url && f.indexRange && f.initRange && /^(video|audio)\/mp4/.test(f.mimeType || ''); });
+        var seenQ = {}, videos = parts.filter(function (f) { return /^video\/mp4/.test(f.mimeType) && /avc1/.test(f.mimeType) && f.width <= 1920 && f.height <= 1080; })
+          .map(fmt).sort(function (a, b) { return b.q - a.q || b.bitrate - a.bitrate; })
+          .filter(function (f) { if (!f.q || seenQ[f.q]) return false; seenQ[f.q] = 1; return true; });
+        // the sound: AAC, the video's own language when it has several, the better quality first
+        var audios = parts.filter(function (f) { return /^audio\/mp4/.test(f.mimeType) && /mp4a/.test(f.mimeType); })
+          .sort(function (a, b) {
+            var da = a.audioTrack && !a.audioTrack.audioIsDefault ? 1 : 0, db = b.audioTrack && !b.audioTrack.audioIsDefault ? 1 : 0;
+            return da - db || (b.bitrate || 0) - (a.bitrate || 0);
+          });
+        var hd = videos.length && audios.length;
+        if (!muxed.length && !hd) { reject(new Error('no stream')); return; }
+        resolve({ url: muxed.length ? muxed[0].url : null, live: false, height: muxed.length ? (muxed[0].height || 360) : 0,
+          videos: hd ? videos : [], audio: hd ? fmt(audios[0]) : null,
           duration: (+(d.videoDetails && d.videoDetails.lengthSeconds) || 0) * 1000 });
       };
       x.onerror = x.ontimeout = function () { reject(new Error('network')); };
       var hl = typeof I18N !== 'undefined' && I18N.lang === 'ar' ? 'ar' : 'en';
       var client = {}; for (var k in YT_APP) client[k] = YT_APP[k];
       client.hl = hl;
-      x.send(JSON.stringify({ context: { client: client }, videoId: id, contentCheckOk: true, racyCheckOk: true }));
+      var body = { context: { client: client }, videoId: id, contentCheckOk: true, racyCheckOk: true };
+      if (params) body.params = params;
+      x.send(JSON.stringify(body));
     });
+  }
+
+  /* Can these streams be read to their end? For many videos (long ones most of all) YouTube lets an app without its
+     security token read only the first part of a stream and refuses the rest. A few bytes near the end of the
+     picture and of the sound tell which kind this video is, before anything is shown. */
+  function readable(formats) {
+    return Promise.all(formats.map(function (f) {
+      return new Promise(function (res) {
+        if (!f || !f.size) { res(false); return; }
+        var at = Math.max(f.indexEnd + 1, Math.floor(f.size * 0.85)), x = new XMLHttpRequest();
+        x.open('GET', f.url + '&range=' + at + '-' + Math.min(f.size - 1, at + 2047), true);
+        x.responseType = 'arraybuffer'; x.timeout = 8000;
+        x.onload = function () { res(x.status === 200 || x.status === 206); };
+        x.onerror = x.ontimeout = function () { res(false); };
+        x.send();
+      });
+    })).then(function (r) { return r.every(Boolean); });
   }
 
   /* ---------- YouTube IFrame API ---------- */
@@ -304,6 +346,7 @@ var Channel = (function () {
   }
   function pvStop() {
     pv.token++;
+    if (pv.kill) { var k = pv.kill; pv.kill = null; k(); }
     if (pv.box) { pv.box.parentNode && pv.box.parentNode.removeChild(pv.box); pv.box = pv.frame = null; }
     clearInterval(pv.timer); pv.timer = null;
     if (pv.host) pv.host.classList.remove('on');
@@ -344,16 +387,120 @@ var Channel = (function () {
     if (Store.settings().videoPreviews !== false) {
       setTimeout(function () {
         if (pv.token !== token || !el.isConnected) return;
-        var box = document.createElement('div');
-        box.className = 'pv-video';
-        var f = document.createElement('iframe');
-        f.setAttribute('allow', 'autoplay; encrypted-media');
-        f.src = playerUrl(id, { mode: 'preview', random: random, q: 'small' });
-        box.appendChild(f);
-        el.appendChild(box);
-        pv.frame = f; pv.box = box;
+        var inFrame = function () {
+          if (pv.token !== token || !el.isConnected || suspended) return;
+          var box = document.createElement('div');
+          box.className = 'pv-video';
+          var f = document.createElement('iframe');
+          f.setAttribute('allow', 'autoplay; encrypted-media');
+          f.src = playerUrl(id, { mode: 'preview', random: random, q: 'small' });
+          box.appendChild(f);
+          el.appendChild(box);
+          pv.frame = f; pv.box = box;
+        };
+        // TVs: the video's own stream (no ads, no YouTube page); YouTube's frame when that can't be had
+        if ((Platform.name === 'tizen' || Platform.name === 'webos') && Store.settings().ytNoAds !== false && typeof MediaSource !== 'undefined') previewDirect(el, id, random, token, inFrame);
+        else inFrame();
       }, 4000);   // only after you stay on one item: browsing stays smooth (slideshow only)
     }
+  }
+  /* The banner's moving picture from the video's own stream (Samsung and LG), instead of YouTube's player in a frame:
+     no ads can appear, nothing of YouTube's page is loaded, and it starts sooner. Picture only (it is silent anyway),
+     at 360p, through the browser's streaming engine. Pieces are fetched a little ahead while it plays; a browsing
+     banner shows about 40 seconds, a trailer plays on. If YouTube refuses a piece, the preview plays out what it has
+     and the still frames return.
+     fallback(): YouTube's frame, as before, when this video's stream can't be had. */
+  function previewDirect(el, id, random, token, fallback) {
+    var alive = function () { return pv.token === token && el.isConnected && !suspended; };
+    stream(id).then(function (st) {
+      if (!alive()) return;
+      var f = !st.live && st.videos && (st.videos.filter(function (x) { return x.q <= 360; })[0] || st.videos[st.videos.length - 1]);
+      if (!f || typeof MediaSource === 'undefined' || !MediaSource.isTypeSupported(f.mime) || !Player.sidx) { fallback(); return; }
+      var box = document.createElement('div'), v = document.createElement('video');
+      box.className = 'pv-video direct';
+      v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      box.appendChild(v); el.appendChild(box);
+      pv.box = box; pv.frame = null;
+      var ms = new MediaSource(), obj = URL.createObjectURL(ms), xhr = null, over = false, shown = false;
+      var segs = null, next = 0, busy = false, refused = false, endAt = Infinity, sb = null, timer = null, startT = 0, fed = 0, kicked = false;
+      function finish() {
+        if (over) return; over = true;
+        clearInterval(timer);
+        if (xhr) { try { xhr.abort(); } catch (e) {} }
+        try { v.pause(); } catch (e) {}
+        v.removeAttribute('src'); try { v.load(); } catch (e) {}
+        try { URL.revokeObjectURL(obj); } catch (e) {}
+        if (box.parentNode) box.parentNode.removeChild(box);
+        if (pv.box === box) { pv.box = null; if (pv.host) pv.host.classList.remove('video-on'); }
+      }
+      pv.kill = finish;
+      function get(from, to, cb) {
+        xhr = new XMLHttpRequest();
+        xhr.open('GET', f.url + '&range=' + from + '-' + to, true);
+        xhr.responseType = 'arraybuffer'; xhr.timeout = 15000;
+        xhr.onload = function () { var x = xhr; xhr = null; cb((x.status === 200 || x.status === 206) && x.response && x.response.byteLength ? x.response : null); };
+        xhr.onerror = xhr.ontimeout = function () { xhr = null; cb(null); };
+        xhr.send();
+      }
+      function bufferedTo() { try { var b = v.buffered; return b.length ? b.end(b.length - 1) : 0; } catch (e) { return 0; } }
+      function pump() {
+        if (over || !alive()) { finish(); return; }
+        if (!segs || busy || !sb || sb.updating || refused || next >= segs.length) return;
+        if (segs[next].t0 >= endAt || bufferedTo() - v.currentTime > 12) return;
+        var s = segs[next];
+        busy = true;
+        get(s.from, s.to, function (buf) {
+          if (over) return;
+          if (!buf) { busy = false; refused = true; if (!shown) { finish(); fallback(); } return; }
+          next++; fed++;
+          try { sb.appendBuffer(buf); } catch (e) { finish(); }
+        });
+      }
+      ms.addEventListener('sourceopen', function () {
+        if (over || sb) return;
+        try { sb = ms.addSourceBuffer(f.mime); } catch (e) { finish(); fallback(); return; }
+        sb.addEventListener('updateend', function () {
+          busy = false;
+          // the first piece of picture is in: go to its start and play (some engines neither jump on their own nor
+          // start a video that had nothing to show when play() was first asked)
+          if (fed && !kicked) {
+            kicked = true;
+            try { if (Math.abs(v.currentTime - startT) > 0.3) v.currentTime = startT + 0.05; } catch (e) {}
+            var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+          }
+          pump();
+        });
+        busy = true;
+        get(0, f.indexEnd, function (head) {
+          var list = head && Player.sidx(head, f.indexStart, f.indexEnd + 1);
+          if (over) return;
+          if (!list) { finish(); fallback(); return; }
+          segs = list;
+          // a random moment of the opening part for a browsing banner; a trailer from its start
+          var dur = list[list.length - 1].t1, from = random ? Math.min(Math.max(0, dur - 25), 4 + Math.random() * 10) : 0;
+          for (next = 0; next < list.length - 1 && list[next].t1 <= from; next++) {}
+          startT = list[next].t0;
+          if (random) endAt = startT + 40;
+          try { sb.appendBuffer(head); } catch (e) { finish(); fallback(); }
+        });
+      });
+      v.addEventListener('playing', function () {
+        if (over || !alive()) { finish(); return; }
+        shown = true; box.classList.add('on'); if (pv.host) pv.host.classList.add('video-on');
+      });
+      v.addEventListener('ended', finish);
+      v.addEventListener('error', function () { var was = shown; finish(); if (!was && alive()) fallback(); });
+      // nothing more to play (refused, or the preview's own length reached): fade out, the still frames take over
+      timer = setInterval(function () {
+        if (over) return;
+        if (!alive()) { finish(); return; }
+        pump();
+        var noMore = refused || (segs && (next >= segs.length || segs[next].t0 >= endAt));
+        if (shown && noMore && bufferedTo() - v.currentTime < 0.6) { box.classList.remove('on'); if (pv.host) pv.host.classList.remove('video-on'); setTimeout(finish, 400); }
+      }, 500);
+      v.src = obj;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    }, function () { if (alive()) fallback(); });
   }
   // preview player reports "playing" -> show it
   window.addEventListener('message', function (e) {
@@ -371,6 +518,6 @@ var Channel = (function () {
 
   var mdluex = of(CHANNEL_ID);
   return { load: mdluex.load, featured: mdluex.featured, tabs: mdluex.tabs, of: of, userChannels: userChannels, allChannels: allChannels,
-    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, playerUrl: playerUrl, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp, CHANNEL_ID: CHANNEL_ID };
+    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, playerUrl: playerUrl, stream: stream, readable: readable, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp, CHANNEL_ID: CHANNEL_ID };
 })();
 var Preview = Channel.preview;

@@ -49,7 +49,7 @@
      is the card's own size (a poster 230x345: 0.3 MB drawn, against 2.2 MB at the provider's 600x900); phones and
      PCs have sharper screens and get 1.5 times that. */
   var TV_SCREEN = Platform.name === 'tizen' || Platform.name === 'webos' || (Platform.name === 'android' && Platform.device !== 'mobile');
-  var CARD_W = TV_SCREEN ? { poster: 230, wide: 400, short: 220, 'logo-card': 260 } : { poster: 342, wide: 600, short: 330, 'logo-card': 300 };
+  var CARD_W = TV_SCREEN ? { poster: 230, wide: 400, short: 220, 'logo-card': 260, person: 160 } : { poster: 342, wide: 600, short: 330, 'logo-card': 300, person: 240 };
   function card(o) {
     var c = h('div', { class: 'card ' + (o.kind || 'poster') + (o.progress != null ? ' has-prog' : ''), data: { key: o.key || '' } });
     var showsCaption = o.kind !== 'poster' || o.caption;
@@ -138,6 +138,37 @@
   }
   /* the trailer (a YouTube video) in the player; it is not remembered in Continue Watching, and Back or its end
      returns to the details page */
+  /* ---- cast and makers: a small round photo with the name; OK opens everything of theirs in the playlist ---- */
+  function personTile(p, onFocus) {
+    return card({ kind: 'person', key: 'person:' + (p.id || p.name), title: p.name, sub: p.role ? T(p.role) : null, img: p.img || null,
+      onSelect: function () { App.go('person', { id: p.id || 0, name: p.name, img: p.img || '' }); }, onFocus: onFocus });
+  }
+  /* the people of a title: from TMDB (with photos); when it does not know the title, the names the provider gave */
+  function loadPeople(type, item, info) {
+    var names = function () {
+      var seen = {}, out = [];
+      String((info && info.director) || '').split(/\s*,\s*/).forEach(function (n) { if (n && !seen[n]) { seen[n] = 1; out.push({ name: n, role: type === 'movie' ? 'Director' : 'Creator' }); } });
+      String((info && info.cast) || '').split(/\s*,\s*/).forEach(function (n) { if (n && n.length < 60 && !seen[n]) { seen[n] = 1; out.push({ name: n }); } });
+      return out.slice(0, 14);
+    };
+    if (typeof Tmdb === 'undefined' || !Tmdb.enabled()) return Promise.resolve([]);   // no TMDB: no person pages either
+    return Tmdb.people(type, item, info).then(function (l) { return l.length ? l : names(); }, names);
+  }
+  /* a titled row of person cards, the same cards and focus as every other row of the app */
+  function castStrip(list, onFocus) {
+    var s = h('div', { class: 'cast', 'data-zone': 'cast' });
+    // the focused card is kept well inside the row, clear of the faded ends (the TV's engine does not do it by itself)
+    function keepClear(card) {
+      var r = s.getBoundingClientRect(), c = card.getBoundingClientRect(), k = r.width / (s.offsetWidth || 1) || 1, m = 150 * k;
+      if (c.right > r.right - m) s.scrollLeft += (c.right - (r.right - m)) / k;
+      else if (c.left < r.left + m) s.scrollLeft -= ((r.left + m) - c.left) / k;
+    }
+    list.forEach(function (p) { s.appendChild(personTile(p, function (el) { keepClear(el); if (onFocus) onFocus(el); })); });
+    // (the fade is on a still wrapper around the moving row: on the TV a fade on the row itself vanished once it moved)
+    var fade = h('div', { class: 'cast-fade' }, [s]);
+    s.addEventListener('scroll', function () { fade.classList.toggle('moved', Math.abs(s.scrollLeft) > 4); });
+    return h('div', { class: 'cast-block' }, [h('div', { class: 'cast-title', text: T('Cast and crew') }), fade]);
+  }
   function watchTrailer(id, name) { PlayerUI.playYouTube({ id: id, title: T('Trailer: {0}', name), ch: name, trailer: true }, 0); }
   function openSeries(s) { App.go('seriesDetail', { item: s }); }
 
@@ -882,11 +913,29 @@
       var pvVideo = null, pvTimer = null, pvBox = null, pvTok = 0;
       var pvAV = Platform.name === 'tizen' && typeof webapis !== 'undefined' && !!webapis.avplay;
       var pvOn = !Platform.phone && (pvAV || typeof HTMLVideoElement !== 'undefined');
-      function pvStop() {
+      /* Samsung: closing the TV's player while it is still opening a stream blocks the whole app until the server
+         answers (seconds; moving fast between channels and categories froze the app, most on older TVs). So while a
+         preview is opening, it is only hidden: it is closed when the TV reports it opened or failed, and the next
+         preview waits for that. Only a real need (playing full screen, leaving the screen) closes it at once. */
+      var pvPrep = null;   // the preview being opened: { t: safety timer }
+      var pvWant = null;   // the preview to show once the player is free
+      function pvCloseAV() { try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {} }
+      function pvPrepDone(p) {
+        if (pvPrep !== p) return false;
+        clearTimeout(p.t); pvPrep = null;
+        return true;
+      }
+      function pvNext() {
+        var w = pvWant; pvWant = null;
+        if (w) setTimeout(function () { if (w.my === pvTok && w.box.isConnected) pvOpenAV(w.ch, w.box, w.my); }, 150);
+      }
+      function pvStop(now) {
         clearTimeout(pvTimer); pvTok++;
+        if (now) pvWant = null;
         if (pvBox) { pvBox.classList.remove('pv-playing'); pvBox.classList.remove('pv-loading'); }
         if (pvAV) {
-          if (pvBox) { try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {} }
+          if (pvPrep && !now) { /* still opening: its own answer closes it (see pvOpenAV) */ }
+          else if (pvBox || pvPrep) { if (pvPrep) { clearTimeout(pvPrep.t); pvPrep = null; } pvCloseAV(); }
           // the full-screen player goes back to its normal (hidden) state
           var layer = document.getElementById('player-layer'), hole = document.getElementById('av-player');
           if (layer && layer.classList.contains('pv-window')) {
@@ -915,24 +964,42 @@
         layer.style.cssText = 'left:' + (br.left - sr.left) / sc + 'px;top:' + (br.top - sr.top) / sc + 'px;width:' + br.width / sc + 'px;height:' + br.height / sc + 'px;right:auto;bottom:auto';
         layer.classList.add('pv-window'); layer.classList.remove('hidden');
         hole.style.display = 'block';
-        try { av.stop(); } catch (e) {} try { av.close(); } catch (e) {}
+        if (pvPrep) { pvWant = { ch: ch, box: box, my: my }; return; }   // starts when the one before has answered
+        // the full-screen player is still letting go of its stream (Back was pressed while it opened): wait for it
+        if (Player.avBusy && Player.avBusy()) { setTimeout(function () { if (my === pvTok && box.isConnected) pvStartAV(ch, box, my); }, 400); return; }
+        pvCloseAV();
         setTimeout(function () { if (my === pvTok && box.isConnected) pvOpenAV(ch, box, my); }, 150);
       }
       function pvOpenAV(ch, box, my) {
         var av = webapis.avplay;
+        if (pvPrep) { pvWant = { ch: ch, box: box, my: my }; return; }
+        var prep = pvPrep = { t: setTimeout(function () {
+          // no answer for a long time (a dead server): close it whatever it costs, so previews work again
+          if (pvPrepDone(prep)) { pvCloseAV(); if (my === pvTok) box.classList.remove('pv-loading'); pvNext(); }
+        }, 12000) };
+        function settled(ok) {
+          if (!pvPrepDone(prep)) return false;   // closed meanwhile (full screen, or the screen was left)
+          var pl = document.getElementById('player-layer').classList;
+          if (!pl.contains('pv-window') && !pl.contains('hidden')) return false;   // the full-screen player took over
+          if (my === pvTok && ok) return true;   // still the wanted channel
+          pvCloseAV();                           // answered for a channel the viewer already left: closing is quick now
+          if (my === pvTok) box.classList.remove('pv-loading');
+          pvNext();
+          return false;
+        }
         try {
           av.open(api.liveUrl({ stream_id: ch.id }, api.liveFormat ? api.liveFormat() : Store.settings().liveFormat));
           var rc = screenRect(box);
           av.setDisplayRect(rc[0], rc[1], rc[2], rc[3]);   // the box is 16:9, like the channels
           try { av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', 2); } catch (e) {}
-          av.setListener({ onerror: function () { if (my === pvTok) box.classList.remove('pv-loading'); } });
+          av.setListener({ onerror: function () { if (pvPrep === prep) settled(false); else if (my === pvTok) box.classList.remove('pv-loading'); } });
           av.prepareAsync(function () {
-            if (my !== pvTok) return;
+            if (!settled(true)) return;
             try { av.play(); } catch (e) { box.classList.remove('pv-loading'); return; }
             box.classList.remove('pv-loading'); box.classList.add('pv-playing');
             document.getElementById('player-layer').classList.add('pv-on');
-          }, function () { if (my === pvTok) box.classList.remove('pv-loading'); });
-        } catch (e) { box.classList.remove('pv-loading'); }
+          }, function () { settled(false); });
+        } catch (e) { if (pvPrepDone(prep)) { pvCloseAV(); pvNext(); } box.classList.remove('pv-loading'); }
       }
       function pvStart(ch, box) {
         pvStop();
@@ -953,12 +1020,21 @@
           if (pr && pr.catch) pr.catch(function () { if (my !== pvTok || !pvVideo) return; pvVideo.muted = true; var p2 = pvVideo.play(); if (p2 && p2.catch) p2.catch(function () {}); });
         }, 900);
       }
-      self.__pvStop = pvStop;
+      self.__pvStop = function () { pvStop(true); };
 
+      /* the card of the focused channel is drawn once the focus rests for a moment: holding ▼ through a long list
+         used to rebuild it, and start a full-size logo download, on every step */
+      var prevT;
       function showPreview(ch) {
         pvStop();   // first: the card may be holding the TV's video window, which must not be thrown away with it
+        clearTimeout(prevT); clearTimeout(epgTimer);
+        prevT = setTimeout(function () { if (preview.isConnected) drawPreview(ch); }, 120);
+      }
+      function drawPreview(ch) {
         preview.innerHTML = '';
-        var logoBox = h('div', { class: 'big-logo' + (pvOn ? ' pv16' : ''), style: { backgroundImage: ch.icon ? 'url("' + ch.icon + '")' : grad(ch.name) } }, ch.icon ? null : [placeholder(ch.name)]);
+        var logoBox = h('div', { class: 'big-logo' + (pvOn ? ' pv16' : ''), style: { backgroundImage: grad(ch.name) } }, ch.icon ? null : [placeholder(ch.name)]);
+        // the logo from the device's own store, at about the card's size (providers' logos are often huge)
+        if (ch.icon) Cache.image(ch.icon, function (src) { if (src && logoBox.isConnected) logoBox.style.backgroundImage = 'url("' + src + '")'; }, { w: 640 });
         preview.appendChild(logoBox);
         pvStart(ch, logoBox);
         preview.appendChild(h('h3', { text: (ch.num ? ch.num + '  ' : '') + ch.name, dir: 'auto' }));
@@ -999,7 +1075,7 @@
           h('div', { class: 'star', text: Store.isFav('live', ch.id) ? '★' : '' })]);
         el._item = ch;
         if (Platform.touch) el.setAttribute('data-tap2', '1');   // phone: first tap previews, second tap plays
-        return Focus.make(el, function () { pvStop(); App.remember('ch:' + ch.id); PlayerUI.playLive(ch, current); }, function () { showPreview(ch); });
+        return Focus.make(el, function () { pvStop(true); App.remember('ch:' + ch.id); PlayerUI.playLive(ch, current); }, function () { showPreview(ch); });
       }
       function loadCat(cat) {
         params.cat = cat.category_id;
@@ -1090,13 +1166,23 @@
         if (inprog) hero.content.insertBefore(h('div', { class: 'bar', style: { width: '600px', marginBottom: '26px' } }, [h('i', { style: { width: (p.pos / p.dur * 100) + '%' } })]), hero.btns);
         if (info) {
           var facts = h('div', { class: 'facts' });
-          if (info.cast) facts.appendChild(h('div', {}, [h('b', { text: T('Cast: ') }), String(info.cast).slice(0, 200)]));
-          if (info.director) facts.appendChild(h('div', {}, [h('b', { text: T('Director: ') }), info.director]));
+          if (people && people.length) facts.appendChild(castStrip(people));
+          else {
+            if (info.cast) facts.appendChild(h('div', {}, [h('b', { text: T('Cast: ') }), String(info.cast).slice(0, 200)]));
+            if (info.director) facts.appendChild(h('div', {}, [h('b', { text: T('Director: ') }), info.director]));
+          }
           hero.content.appendChild(facts);
+          // the cast with photos comes a moment later and takes the place of the plain names
+          if (!people) loadPeople('movie', m, info).then(function (l) {
+            people = l;
+            if (!l.length || !facts.isConnected) return;
+            facts.innerHTML = ''; facts.appendChild(castStrip(l));
+          });
         }
         d.appendChild(hero);
         m.dur = dur;
       }
+      var people = null;
       build(null);
       return api.vodInfo(m.id).then(function (r) {
         var info = (r && r.info) || {};
@@ -1166,6 +1252,11 @@
           ] });
         hero.style.height = '760px';
         wrap.appendChild(hero);
+        loadPeople('series', { name: s.name, year: s.year, tmdb: s.tmdb }, info).then(function (l) {
+          if (!l.length || !hero.isConnected) return;
+          hero.style.height = '920px';   // room for the cast under the buttons
+          hero.content.appendChild(h('div', { class: 'facts' }, [castStrip(l, function () { wrap.scrollTop = 0; })]));
+        });
 
         var tabs = h('div', { class: 'seasons', 'data-zone': 'seasons' });
         var list = h('div', { class: 'episodes', 'data-zone': 'eps' });
@@ -1223,7 +1314,7 @@
       var api = App.api;
       var wrap = h('div', { class: 'scroll-y' });
       var box = h('div', { class: 'search-box', 'data-zone': 'search' });
-      var input = h('input', { class: 'input', type: 'text', placeholder: T('Search channels, movies, series and Mdluex videos…'), value: params.q || '', 'data-autofocus': '1', dir: 'auto' });
+      var input = h('input', { class: 'input', type: 'text', placeholder: T('Search channels, movies, series, actors and Mdluex videos…'), value: params.q || '', 'data-autofocus': '1', dir: 'auto' });
       Focus.make(input);
       box.appendChild(input);
       var results = h('div', { class: 'rows no-hero', style: { paddingTop: '10px' } });
@@ -1241,14 +1332,35 @@
             .then(function (lists) { return [].concat.apply([], lists); })
         ]).then(function (r) { all = { live: r[0].map(normLive), vod: r[1].map(normMovie), series: r[2].map(normSeries), yt: r[3] }; return all; });
       }
+      var runTok = 0;
+      /* an actor's, director's or creator's name: the people it matches who have titles in the playlist, first */
+      function findPeople(a, my) {
+        var typed = input.value.trim();
+        if (typed.length < 3 || !api || typeof Tmdb === 'undefined' || !Tmdb.enabled()) return;
+        // (the same lists the person's page uses, so the titles are indexed once)
+        Promise.all([grouped('vod').then(null, function () { return { all: [] }; }), grouped('series').then(null, function () { return { all: [] }; })]).then(function (g) {
+          return Tmdb.searchPeople(typed, g[0].all, g[1].all);
+        }).then(function (list) {
+          if (my !== runTok || !list.length || !results.isConnected) return;
+          var r = row('Actors and creators', list.map(function (p) {
+            var n = p.movies.length + p.series.length;
+            return personTile({ id: p.id, name: p.name, img: p.img, role: n === 1 ? T('1 title') : T('{0} titles', n) });
+          }));
+          var none = results.querySelector('.empty');
+          if (none) none.remove();
+          results.insertBefore(r, results.firstChild);
+        });
+      }
       function run() {
-        var q = input.value.trim().toLowerCase();
+        var q = input.value.trim().toLowerCase(), my = ++runTok;
         params.q = input.value;
         results.innerHTML = '';
         if (q.length < 2) { results.appendChild(empty('Type at least 2 letters. Press OK on the box to open the keyboard.')); return; }
         results.appendChild(spinner());
         loadAll().then(function (a) {
+          if (my !== runTok) return;
           results.innerHTML = '';
+          findPeople(a, my);
           function m(x) { return (x.name || x.title || '').toLowerCase().indexOf(q) >= 0; }
           var lockedCats = {};
           var ch = a.live.filter(m).slice(0, 40), mv = a.vod.filter(m).slice(0, 40), sr = a.series.filter(m).slice(0, 40), yt = a.yt.filter(m);
@@ -1256,12 +1368,48 @@
             r3 = row('Movies', mv.map(movieCard), T('{0} found', mv.length)), r4 = row('Series', sr.map(seriesCard), T('{0} found', sr.length));
           [r1, r2, r3, r4].forEach(function (r) { if (r) results.appendChild(r); });
           if (!results.children.length) results.appendChild(empty(T('No results for "{0}".', input.value)));
-        });
+        }).catch(function (e) { if (my === runTok) { results.innerHTML = ''; results.appendChild(empty((e && e.message) || 'Something went wrong')); } });
       }
       input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 400); });
       input._onDone = run;
       run();
       App.setHints([{ key: 'OK', label: 'Type' }, { key: '▼', label: 'Results' }]);
+    }
+  };
+
+  /* ================= A person: every movie and series of theirs that is in the playlist ================= */
+  V.person = {
+    title: '', nav: 'search',
+    render: function (main, params) {
+      if (needPlaylist(main)) return;
+      var wrap = h('div', { class: 'scroll-y' });
+      var ph = h('div', { class: 'ph' }, [placeholder(params.name)]);
+      var count = h('small', { text: '' });
+      var head = h('div', { class: 'person-head' }, [ph, h('div', {}, [h('h1', { text: params.name, dir: 'auto' }), count])]);
+      var results = h('div', { class: 'rows no-hero', style: { paddingTop: '10px' } });
+      wrap.appendChild(head); wrap.appendChild(results);
+      main.appendChild(wrap);
+      function photo(url) {
+        if (!url || ph.querySelector('img')) return;
+        var im = h('img', { alt: '' });
+        im.onerror = function () { im.remove(); };
+        ph.appendChild(im);
+        Cache.lazy(im, url, 200);
+      }
+      photo(params.img);
+      results.appendChild(spinner());
+      App.setHints([{ key: 'OK', label: 'Open' }, { key: 'BACK', label: 'Return' }]);
+      return Promise.all([grouped('vod').then(null, function () { return { all: [] }; }), grouped('series').then(null, function () { return { all: [] }; })]).then(function (g) {
+        return Tmdb.personTitles({ id: params.id, name: params.name, img: params.img }, g[0].all, g[1].all);
+      }).then(function (p) {
+        results.innerHTML = '';
+        photo(p.img);
+        var mv = p.movies.map(normMovie), sr = p.series.map(normSeries), n = mv.length + sr.length;
+        count.textContent = n === 1 ? T('1 title') : T('{0} titles', n);
+        [row('Movies', mv.map(function (x) { return movieCard(x); }), T('{0} found', mv.length)), row('Series', sr.map(function (x) { return seriesCard(x); }), T('{0} found', sr.length))]
+          .forEach(function (r) { if (r) results.appendChild(r); });
+        if (!n) results.appendChild(empty(T('Nothing with {0} in your playlist.', params.name)));
+      }, function () { results.innerHTML = ''; results.appendChild(empty(T('Nothing with {0} in your playlist.', params.name))); });
     }
   };
 
@@ -1746,7 +1894,7 @@
         s.appendChild(setRow('Reload lists and details', '', function () {
           var a = App.api;
           Cache.clearData('x:' + (active.id || '') + ':').then(function () {
-            if (a && a.cache) a.cache = {};
+            if (a && a.cache) { a.cache = {}; delete a._grp; delete a._grpReady; }   // (and the grouped copies: the old catalog must not stay beside the new one)
             App.toast('Lists will load fresh from the server');
             App.go('home', {}, { reset: true });
           });
@@ -1789,6 +1937,14 @@
       s.appendChild(setRow('Video previews in the banner', set.videoPreviews === false ? 'Off (pictures only)' : 'On', function () {
         Store.setSetting('videoPreviews', set.videoPreviews === false); redraw();
       }, set.videoPreviews === false ? '' : 'on'));
+      var skipNow = +set.seekStep || 10;
+      s.appendChild(setRow('Skip step (◀ ▶ while watching)', T('{0} seconds', skipNow), function () {
+        App.menu('Skip step (◀ ▶ while watching)', [10, 30, 60].map(function (n) { return { label: T('{0} seconds', n), v: n, checked: n === skipNow }; })).then(function (it) {
+          if (!it || it.v === skipNow) return;
+          Store.setSetting('seekStep', it.v);
+          redraw();
+        });
+      }, '', 'set:seekstep'));
       var QSTEPS = [0, 1080, 720, 480, 360], qi = Math.max(0, QSTEPS.indexOf(+(set.maxHeight || 0)));
       s.appendChild(setRow('Video quality', QSTEPS[qi] ? T('Up to {0}', QSTEPS[qi] + 'p') : 'Auto', function () {
         Store.setSetting('maxHeight', QSTEPS[(qi + 1) % QSTEPS.length]);

@@ -115,6 +115,22 @@ var Player = (function () {
   }
 
   /* ---------- Samsung AVPlay ---------- */
+  function avLetGo() {
+    if (AV.prep) AV.prep.dead = true;
+    AV.prep = null; clearTimeout(AV.prepT);
+    if (AV.closing) return;
+    AV.closing = true;
+    clearTimeout(AV.closeT);
+    AV.closeT = setTimeout(avClosed, 10000);   // a server that never answers: close anyway
+  }
+  function avClosed() {
+    if (!AV.closing) return;
+    clearTimeout(AV.closeT);
+    AV.closing = false;
+    try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {}
+    var q = AV.queued; AV.queued = null;
+    if (q) q();
+  }
   var AV = {
     // one connection only: no extra request to the movie before or during playback (some providers then stall the
     // TV's player — it says "playing" but the picture and sound stop)
@@ -138,8 +154,15 @@ var Player = (function () {
     tok: 0,
     openNow: function (url, startMs, opts, plain) {
       AV.url = url; AV.opts = opts;
+      AV.seeking = false; AV.seekNext = null; clearTimeout(AV.seekT);
       var av = webapis.avplay, self = this;
       opts = opts || {};
+      /* Closing the TV's player while it is still opening a stream blocks the whole app until the server answers
+         (Back pressed before a movie or channel appeared froze everything). So a stream that is still opening is
+         only marked as no longer wanted: it is closed when the TV reports it opened or failed (or after 10 s at
+         the latest), and what was asked for meanwhile starts then. */
+      if (AV.prep) avLetGo();
+      if (AV.closing) { AV.queued = function () { self.openNow(url, startMs, opts, plain); }; emit('buffering', true); return; }
       // 4K mode: movies and episodes, and live channels named 4K/UHD (some ordinary live streams refuse it)
       var want4k = !plain && uhdPanel() && (!opts.live || /\b(4k|uhd|2160p?)\b/i.test(opts.title || ''));
       try { av.stop(); } catch (e) {} try { av.close(); } catch (e) {}
@@ -169,7 +192,18 @@ var Player = (function () {
         // a server that sends barely faster than the video plays that meant a pause every few seconds (measured: 45
         // pauses in 90 s); the TV's own default gave 2
         emit('buffering', true);
+        var prep = AV.prep = {};
+        // a server that takes the connection and then sends nothing: the TV's player waits for ever and reports
+        // nothing. After 25 s it counts as a failure (the caller then tries again, or the other format).
+        clearTimeout(AV.prepT);
+        AV.prepT = setTimeout(function () {
+          if (AV.prep !== prep) return;
+          avLetGo();
+          emit('buffering', false); emit('error', T('The stream did not start'));
+        }, 25000);
         av.prepareAsync(function () {
+          if (AV.prep === prep) { AV.prep = null; clearTimeout(AV.prepT); }
+          if (prep.dead) { avClosed(); return; }
           emit('buffering', false);
           var go = function () {
             try { av.play(); } catch (e) { emit('error', T('Could not start: {0}', e.message)); }
@@ -184,6 +218,8 @@ var Player = (function () {
           };
           if (startMs > 0) { try { av.seekTo(startMs, go, go); } catch (e) { go(); } } else go();
         }, function (e) {
+          if (AV.prep === prep) { AV.prep = null; clearTimeout(AV.prepT); }
+          if (prep.dead) { avClosed(); return; }
           // refused in 4K mode: open it once more the ordinary way before showing an error
           if (want4k) { self.openNow(url, startMs, opts, true); return; }
           emit('buffering', false); emit('error', T('Could not open the stream ({0})', e));
@@ -193,13 +229,55 @@ var Player = (function () {
     paused: function () { try { return webapis.avplay.getState() === 'PAUSED'; } catch (e) { return false; } },
     play: function () { try { webapis.avplay.play(); } catch (e) {} },
     pause: function () { try { webapis.avplay.pause(); } catch (e) {} },
-    seek: function (ms) { try { webapis.avplay.seekTo(Math.max(0, Math.floor(ms)), function () {}, function () {}); } catch (e) {} },
+    /* A seek on the TV's player can freeze the picture for good (mostly a step back: the server has to send an
+       earlier part again, and with some files the player never restarts). So: one seek at a time (a second one
+       asked meanwhile is done after it, never dropped), the loading ring while it works, and a watch on the result:
+       when the seek fails, never answers, or the time does not move afterwards, the video is opened again at that
+       moment, which always lands exactly. */
+    seek: function (ms) {
+      ms = Math.max(0, Math.floor(ms));
+      if (AV.seeking) { AV.seekNext = ms; return; }
+      var av = webapis.avplay, my = AV.tok, done = false, wasPaused = false;
+      try { wasPaused = av.getState() === 'PAUSED'; } catch (e) {}
+      AV.seeking = true; AV.seekNext = null;
+      clearTimeout(AV.seekT); clearTimeout(AV.stallT);
+      emit('buffering', true);
+      function reopen() {
+        if (my !== AV.tok) return;
+        AV.seeking = false;
+        var to = AV.seekNext != null ? AV.seekNext : ms; AV.seekNext = null;
+        AV.openNow(AV.url, to, AV.opts || {}, false);
+      }
+      function finish(ok) {
+        if (done || my !== AV.tok) return;
+        done = true; clearTimeout(AV.seekT);
+        if (!ok) { reopen(); return; }
+        AV.seeking = false;
+        if (AV.seekNext != null) { var n = AV.seekNext; AV.seekNext = null; AV.seek(n); return; }
+        emit('buffering', false);
+        if (wasPaused) return;
+        // it says it is playing: the time must move within a few seconds
+        var t0 = -1; try { t0 = av.getCurrentTime(); } catch (e) {}
+        AV.seekT = setTimeout(function () {
+          if (my !== AV.tok || AV.seeking) return;
+          var st = '', t1 = -1; try { st = av.getState(); t1 = av.getCurrentTime(); } catch (e) {}
+          if (st === 'PLAYING' && t1 === t0) reopen();
+        }, 9000);
+      }
+      try { av.seekTo(ms, function () { finish(true); }, function () { finish(false); }); }
+      catch (e) { finish(false); return; }
+      AV.seekT = setTimeout(function () { finish(false); }, 12000);   // no answer at all
+    },
     time: function () { try { return webapis.avplay.getCurrentTime(); } catch (e) { return 0; } },
     duration: function () { try { return webapis.avplay.getDuration(); } catch (e) { return 0; } },
     stop: function () {
       AV.tok++;
-      try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {}
+      AV.seeking = false; AV.seekNext = null; clearTimeout(AV.seekT); clearTimeout(AV.stallT);
+      AV.queued = null;
       document.getElementById('av-player').style.display = 'none';
+      if (AV.prep) { avLetGo(); return; }   // still opening: closed when the TV answers (see openNow)
+      if (AV.closing) return;
+      try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {}
     },
     tracks: function () {
       var out = { audio: [], text: [] }, na = 0, nt = 0;
@@ -261,7 +339,11 @@ var Player = (function () {
       video.ontimeupdate = function () { emit('time', video.currentTime * 1000); };
       video.onended = function () { emit('end'); };
       video.onerror = function () { emit('error', 'This browser cannot play this stream (TS/HLS streams play on the TV).'); };
-      video.onloadedmetadata = function () { if (startMs > 0 && Math.abs(video.currentTime * 1000 - startMs) > 2000) video.currentTime = startMs / 1000; emit('ready'); };
+      video.onloadedmetadata = function () {
+        if (startMs > 0 && Math.abs(video.currentTime * 1000 - startMs) > 2000) video.currentTime = startMs / 1000;
+        emit('ready');
+        setTimeout(function () { try { lgWatch(); } catch (e) {} }, 1500);   // LG: ask the TV which subtitles the file holds
+      };
       emit('buffering', true);
       video.preload = 'auto';
       // ask for the resume point in the first request instead of loading the start and jumping (MP4/MKV movies)
@@ -325,6 +407,203 @@ var Player = (function () {
     };
     H5.stop = function () { tok++; return realStop.apply(this, arguments); };
   })();
+
+  /* ---------- YouTube in HD without its player (Samsung): the video's separate picture and sound streams ----------
+     YouTube gives each quality as one file of picture only, and the sound as another; each starts with a short index
+     of its pieces (a "sidx" box). The pieces are downloaded a little ahead of the playing moment and handed to the
+     browser's own streaming engine (Media Source Extensions), which plays them in step, at the video's own speed.
+     opts.dash = { video: fmt, audio: fmt, duration: ms }, fmt = { url, mime, indexStart, indexEnd } (Channel.stream). */
+  var D = null, AHEAD = 30, PIECE = 1500000;
+  function dashOk(vm, am) {
+    try { return typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported(vm) && MediaSource.isTypeSupported(am); } catch (e) { return false; }
+  }
+  /* the index: where each piece is in the file and which seconds it holds */
+  function parseSidx(buf, at, after) {
+    try {
+      var dv = new DataView(buf), p = at;
+      if (dv.getUint32(p + 4) !== 0x73696478) return null;   // "sidx"
+      var ver = dv.getUint8(p + 8); p += 16;
+      var ts = dv.getUint32(p), ept, off; p += 4;
+      if (ver === 0) { ept = dv.getUint32(p); off = dv.getUint32(p + 4); p += 8; }
+      else { ept = dv.getUint32(p) * 4294967296 + dv.getUint32(p + 4); off = dv.getUint32(p + 8) * 4294967296 + dv.getUint32(p + 12); p += 16; }
+      p += 2; var n = dv.getUint16(p); p += 2;
+      var segs = [], pos = after + off, t = ept;
+      for (var i = 0; i < n; i++) {
+        var sz = dv.getUint32(p) & 0x7fffffff, du = dv.getUint32(p + 4); p += 12;
+        segs.push({ from: pos, to: pos + sz - 1, t0: t / ts, t1: (t + du) / ts });
+        pos += sz; t += du;
+      }
+      return segs.length ? segs : null;
+    } catch (e) { return null; }
+  }
+  function dashGet(my, url, from, to, cb, tries) {
+    var x = new XMLHttpRequest(), done = false;
+    function end(buf) {
+      if (done) return; done = true;
+      var i = my.xhrs.indexOf(x); if (i >= 0) my.xhrs.splice(i, 1);
+      if (D !== my) return;
+      if (!buf && (tries || 0) < 2) { setTimeout(function () { if (D === my) dashGet(my, url, from, to, cb, (tries || 0) + 1); }, 1200); return; }
+      cb(buf);
+    }
+    x.open('GET', url + '&range=' + from + '-' + to, true);   // (asked piece by piece, as YouTube's own apps do)
+    x.responseType = 'arraybuffer'; x.timeout = 20000;
+    x.onload = function () { if (x.status !== 200 && x.status !== 206) my.lastStatus = x.status; end((x.status === 200 || x.status === 206) && x.response && x.response.byteLength ? x.response : null); };
+    x.onerror = x.ontimeout = function () { end(null); };
+    x._drop = function () { done = true; try { x.abort(); } catch (e) {} };
+    my.xhrs.push(x);
+    x.send();
+  }
+  function dashFail(my, why) {
+    if (D !== my || my.failed) return;
+    my.failed = true;
+    try { (window.__mdxDash = window.__mdxDash || []).push(why + ' @' + Math.round((video && video.currentTime) || 0) + 's'); if (window.__mdxDash.length > 20) window.__mdxDash.shift(); } catch (e) {}   // (for looking into a failure on the TV)
+    emit('buffering', false); emit('error', T('Could not open the stream ({0})', why));
+  }
+  function segAt(tr, t) {
+    for (var i = 0; i < tr.segs.length; i++) if (t < tr.segs[i].t1) return i;
+    return tr.segs.length;
+  }
+  function bufEnd(sb, t) {
+    if (!sb) return t;
+    try { var b = sb.buffered; for (var i = 0; i < b.length; i++) if (t >= b.start(i) - 0.3 && t <= b.end(i)) return b.end(i); } catch (e) {}
+    return t;
+  }
+  function dashAppend(my, tr, buf) {
+    try { tr.sb.appendBuffer(buf); }
+    catch (e) {
+      if (e && e.name === 'QuotaExceededError') {   // the engine is full: let go of what was already watched, then again
+        var t = video.currentTime || my.start;
+        try { tr.sb.remove(0, Math.max(0.1, t - 5)); } catch (e2) {}
+        tr.again = buf; return;
+      }
+      dashFail(my, (e && e.name) || 'append');
+    }
+  }
+  function dashPump(my) {
+    if (D !== my || my.failed || !my.opened) return;
+    var t = my.jumped ? video.currentTime : my.start, left = 0;
+    my.tracks.forEach(function (tr) {
+      if (!tr.segs) { left++; return; }
+      if (tr.busy || tr.sb.updating) { left++; return; }
+      if (tr.again) { var b = tr.again; tr.again = null; tr.busy = true; left++; dashAppend(my, tr, b); return; }
+      if (!tr.headDone) { tr.headDone = true; tr.busy = true; left++; dashAppend(my, tr, tr.head); return; }
+      if (tr.next >= tr.segs.length) return;
+      left++;
+      if (bufEnd(tr.sb, t) - t > AHEAD) {
+        // enough ahead: meanwhile let go of what lies well behind (a long video would fill the TV's memory)
+        try { if (tr.sb.buffered.length && tr.sb.buffered.start(0) < t - 40) { tr.busy = true; tr.sb.remove(0, t - 20); } } catch (e) { tr.busy = false; }
+        return;
+      }
+      var i = tr.next, from = tr.segs[i].from, to = tr.segs[i].to, gen = my.gen; i++;
+      // (a few pieces per request, but never more than about 10 seconds of the video: YouTube refuses a request that
+      //  reaches far ahead, which for the sound was a minute and a half in one go)
+      var t0 = tr.segs[tr.next].t0;
+      while (i < tr.segs.length && tr.segs[i].to - from < PIECE && tr.segs[i].t1 - t0 <= 10.5) { to = tr.segs[i].to; i++; }
+      tr.busy = true; tr.fetching = true;
+      dashGet(my, tr.f.url, from, to, function (buf) {
+        tr.fetching = false;
+        if (gen !== my.gen) { tr.busy = false; dashPump(my); return; }   // the viewer jumped elsewhere meanwhile
+        if (!buf) { dashFail(my, 'network ' + (my.lastStatus || '')); return; }
+        tr.next = i;
+        dashAppend(my, tr, buf);
+      });
+    });
+    // the first pieces are in: go to the resume point
+    if (!my.jumped && my.tracks.length === 2 && my.tracks[0].headDone && my.tracks[1].headDone && !my.tracks[0].busy && !my.tracks[1].busy) {
+      my.jumped = true;
+      if (my.start > 0.5) { try { video.currentTime = my.start; } catch (e) {} }
+    }
+    if (!left && !my.eos && my.tracks.length === 2 && my.ms.readyState === 'open') { try { my.ms.endOfStream(); my.eos = true; } catch (e) {} }
+  }
+  var DASH = {
+    open: function (url, startMs, opts) {
+      var d = opts.dash, my = D = { tracks: [], xhrs: [], gen: 0, start: (startMs || 0) / 1000, dur: (d.duration || 0) / 1000 };
+      video = document.getElementById('html5-player');
+      video.className = ''; video.style.display = 'block';
+      video.onwaiting = function () { if (D === my) emit('buffering', true); };
+      video.onplaying = function () { if (D !== my) return; my.started = true; emit('buffering', false); };
+      video.oncanplay = function () { if (D === my && !my.ready) { my.ready = true; emit('ready'); } };
+      video.ontimeupdate = function () { if (D === my && my.jumped) emit('time', video.currentTime * 1000); };
+      video.onended = function () { if (D === my) emit('end'); };
+      video.onerror = function () { dashFail(my, 'decode'); };
+      video.onloadedmetadata = null;
+      emit('buffering', true);
+      var ms;
+      try { ms = my.ms = new MediaSource(); my.obj = URL.createObjectURL(ms); } catch (e) { dashFail(my, 'engine'); return; }
+      ms.addEventListener('sourceopen', function () {
+        if (D !== my || my.opened) return;
+        my.opened = true;
+        try {
+          if (my.dur) ms.duration = my.dur;
+          [d.video, d.audio].forEach(function (f) {
+            var tr = { f: f, sb: ms.addSourceBuffer(f.mime), segs: null, next: 0, busy: false };
+            tr.sb.addEventListener('updateend', function () { tr.busy = false; dashPump(my); });
+            tr.sb.addEventListener('error', function () { dashFail(my, 'data'); });
+            my.tracks.push(tr);
+            // the file's start: its description and the index of its pieces
+            dashGet(my, f.url, 0, f.indexEnd, function (buf) {
+              var segs = buf && parseSidx(buf, f.indexStart, f.indexEnd + 1);
+              if (!segs) { dashFail(my, buf ? 'index' : 'network ' + (my.lastStatus || '')); return; }
+              tr.head = buf; tr.segs = segs; tr.next = segAt(tr, my.start);
+              dashPump(my);
+            });
+          });
+        } catch (e) { dashFail(my, (e && e.name) || 'source'); }
+      });
+      video.src = my.obj;
+      /* It is playing and has the next seconds, yet the time stands still (seen once, right after the app started):
+         a small nudge forward restarts the picture; if that does not help either, the caller falls back. */
+      var stuckAt = -1, stuckN = 0;
+      my.timer = setInterval(function () {
+        dashPump(my);
+        if (D !== my || !my.started || video.paused || video.ended || video.seeking) { stuckN = 0; return; }
+        var t = video.currentTime;
+        if (t !== stuckAt || bufEnd(my.tracks[0] ? my.tracks[0].sb : null, t) - t < 2) { stuckAt = t; stuckN = 0; return; }
+        stuckN++;
+        if (stuckN === 8) { try { video.currentTime = t + 0.2; } catch (e) {} }
+        else if (stuckN >= 20) dashFail(my, 'stuck');
+      }, 1000);
+      // it must be playing within 25 seconds, or the caller falls back to YouTube's own player
+      my.watch = setTimeout(function () { if (!my.started) dashFail(my, 'timeout'); }, 25000);
+      var p = video.play(); if (p && p.catch) p.catch(function () {});
+    },
+    paused: function () { return !!video && video.paused; },
+    play: function () { if (video) { var p = video.play(); if (p && p.catch) p.catch(function () {}); } },
+    pause: function () { if (video) video.pause(); },
+    seek: function (ms) {
+      var my = D; if (!my || !video) return;
+      var t = Math.max(0, Math.min(ms / 1000, my.dur ? my.dur - 1 : ms / 1000));
+      my.gen++; my.eos = false;
+      my.xhrs.slice().forEach(function (x) { x._drop(); }); my.xhrs = [];
+      my.tracks.forEach(function (tr) {
+        if (tr.fetching) { tr.fetching = false; tr.busy = false; }
+        tr.again = null;
+        if (tr.segs) tr.next = segAt(tr, bufEnd(tr.sb, t));   // what is already there is not fetched again
+      });
+      if (!my.jumped) my.start = t; else { emit('buffering', true); try { video.currentTime = t; } catch (e) {} }
+      dashPump(my);
+    },
+    time: function () { return video && D && D.jumped ? video.currentTime * 1000 : (D ? D.start * 1000 : 0); },
+    duration: function () { return D && D.dur ? D.dur * 1000 : (video && isFinite(video.duration) ? video.duration * 1000 : 0); },
+    stop: function () {
+      var my = D; D = null;
+      if (my) {
+        clearInterval(my.timer); clearTimeout(my.watch);
+        my.xhrs.forEach(function (x) { x._drop(); });
+      }
+      if (video) {
+        video.onwaiting = video.onplaying = video.oncanplay = video.ontimeupdate = video.onended = video.onerror = null;
+        try { video.pause(); } catch (e) {}
+        video.removeAttribute('src'); try { video.load(); } catch (e) {}
+        video.style.display = 'none';
+      }
+      if (my && my.obj) { try { URL.revokeObjectURL(my.obj); } catch (e) {} }
+    },
+    tracks: function () { return { audio: [], text: [] }; },
+    selectTrack: function () {},
+    setAspect: function (mode) { if (video) video.className = mode === 'fill' ? 'fill' : (mode === 'auto' ? 'cover' : ''); },
+    resync: function () {}
+  };
 
   /* ---------- Simulated (demo) ---------- */
   var sim = { t: 0, dur: 0, paused: false, timer: null, live: false };
@@ -525,9 +804,35 @@ var Player = (function () {
   };
 
   /* LG webOS / browsers: audio + subtitle tracks of the HTML5 player when the stream offers them */
+  /* LG: the subtitles inside a movie file (MKV, MP4). The TV's browser engine does not list them (video.textTracks
+     stays empty), but the TV's own media service knows them: it is asked which there are, and told which to show;
+     the TV then draws them itself. NOT yet confirmed on a real LG TV (github issue #6): when the service does not
+     answer, nothing changes. */
+  var lg = { id: null, tracks: [], cur: -1 };
+  function lgWatch() {
+    if (!video || typeof Platform === 'undefined' || !Platform.luna) return;
+    var id = video.mediaId;
+    if (!id || lg.id === id) return;
+    lg = { id: id, tracks: [], cur: -1 };
+    Platform.luna('luna://com.webos.media/subscribe', { mediaId: id, subscribe: true }, function (r) {
+      if (lg.id !== id || !r) return;
+      var si = r.sourceInfo; if (!si) return;
+      var p = (si.programInfo && si.programInfo[0]) || si, info = p.subtitleTrackInfo || [], n = +p.numSubtitleTracks || info.length || 0, list = [];
+      for (var k = 0; k < n; k++) list.push({ index: k, lang: (info[k] && (info[k].language || info[k].lang)) || '' });
+      lg.tracks = list;
+    });
+  }
+  function lgText(index) {
+    var id = lg.id; if (!id) return;
+    if (index < 0) { Platform.luna('luna://com.webos.media/setSubtitleEnable', { mediaId: id, enable: false }); lg.cur = -1; return; }
+    Platform.luna('luna://com.webos.media/selectTrack', { mediaId: id, type: 'text', index: index });
+    Platform.luna('luna://com.webos.media/setSubtitleEnable', { mediaId: id, enable: true });
+    lg.cur = index;
+  }
   H5.tracks = function () {
     var out = { audio: [], text: [] };
     if (!video) return out;
+    try { lgWatch(); } catch (e) {}
     var at = video.audioTracks, tt = video.textTracks, i;
     if (at) for (i = 0; i < at.length; i++) {
       out.audio.push({ index: i, label: (at[i].language || at[i].label || T('Track {0}', i + 1)).toUpperCase() });
@@ -537,12 +842,18 @@ var Player = (function () {
       out.text.push({ index: i, label: (tt[i].language || tt[i].label || T('Subtitle {0}', i + 1)).toUpperCase() });
       if (tt[i].mode === 'showing') out.textCurrent = i;
     }
+    if (!out.text.length && lg.id && lg.id === video.mediaId && lg.tracks.length) {
+      lg.tracks.forEach(function (t, n) { out.text.push({ index: t.index, label: langName(t.lang) || T('Subtitle {0}', n + 1) }); });
+      if (lg.cur >= 0) out.textCurrent = lg.cur;
+      out.lg = true;
+    }
     return out;
   };
   H5.selectTrack = function (type, index) {
     if (!video) return;
     var i;
     if (type === 'AUDIO' && video.audioTracks) for (i = 0; i < video.audioTracks.length; i++) video.audioTracks[i].enabled = i === index;
+    if (type === 'TEXT' && !(video.textTracks && video.textTracks.length) && lg.id && lg.tracks.length) { try { lgText(index); } catch (e) {} return; }
     if (type === 'TEXT' && video.textTracks) for (i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = i === index ? 'showing' : 'disabled';
   };
 
@@ -592,7 +903,7 @@ var Player = (function () {
     var my = ++Q.tok, im = impl;
     Q.url = url; Q.opts = opts; Q.list = []; Q.sep = false; Q.playing = 0; Q.loaded = false;
     if (im === NATIVE) { try { MdxNative.setMaxHeight(capNow()); } catch (e) {} im.open(url, startMs, opts); return; }
-    if (im === SIM || !isHls(url)) { im.open(url, startMs, opts); return; }
+    if (im === SIM || im === DASH || !isHls(url)) { im.open(url, startMs, opts); return; }
     var cap = capNow();
     if (!cap) { im.open(url, startMs, opts); return; }   // Auto: just play (the list is read only if the viewer asks)
     emit('buffering', true);
@@ -622,7 +933,7 @@ var Player = (function () {
         return;
       }
       if (impl) impl.stop();
-      impl = /^demo:/.test(url) ? SIM : hasAV() ? AV : hasNative() ? NATIVE : hasPC() ? PC : H5;
+      impl = /^demo:/.test(url) ? SIM : opts.dash ? DASH : hasAV() ? AV : hasNative() ? NATIVE : hasPC() ? PC : H5;
       openWithQuality(url, opts, opts.startMs || 0);
     },
     /* can this stream offer a choice of resolution? (HLS, or Android's own player) */
@@ -661,6 +972,13 @@ var Player = (function () {
     selectTrack: function (t, i) { if (impl) impl.selectTrack(t, i); },
     setAspect: function (m) { if (impl) impl.setAspect(m); },
     resync: function () { if (impl && impl.resync) impl.resync(); },
-    isTV: hasAV
+    isTV: hasAV,
+    /* can the browser's own streaming engine play these two kinds (YouTube's separate picture and sound)? */
+    /* the TV's player is still letting go of a stream: nothing else may open or close it meanwhile */
+    avBusy: function () { return !!(AV.closing || AV.prep); },
+    /* the TV's player is still letting go of a stream: nothing else may open or close it meanwhile */
+    avBusy: function () { return !!(AV.closing || AV.prep); },
+    canDash: dashOk,
+    sidx: parseSidx   // (the banner preview reads the same index)
   };
 })();

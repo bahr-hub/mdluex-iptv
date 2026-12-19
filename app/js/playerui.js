@@ -24,6 +24,7 @@ var PlayerUI = (function () {
     if (!S) return;
     save(true);
     clearTimeout(hideTimer); clearTimeout(seekTimer); clearTimeout(zapTimer); clearInterval(nextTimer);
+    clearTimeout(S.retryT); clearTimeout(digitTimer); digits = '';
     if (S.kind === 'yt') stopYouTube(); else Player.stop();
     App.removeKeyHandler(onKey);
     S = null;
@@ -399,7 +400,7 @@ var PlayerUI = (function () {
     if (S.kind === 'live' && S.channel && S.readyCh !== S.channel.id && S.fmtFlipped !== S.channel.id && App.api && App.api.setLiveFormat) {
       S.fmtFlipped = S.channel.id;
       S.fmtTry = { ch: S.channel.id, f: liveFmt() === 'ts' ? 'm3u8' : 'ts' };
-      setTimeout(function () { if (S && !S.blocking) startStream(0); }, 300);
+      retryLater(function () { startStream(0); }, 300);
       return;
     }
     // the other format failed too: go back to the usual one for the normal retries
@@ -409,7 +410,7 @@ var PlayerUI = (function () {
       clearTimeout(S.okTimer);
       var at = S.kind === 'live' ? 0 : (S.lastPos || curTime() || 0);
       App.toast(n === 1 ? 'Reconnecting…' : T('Reconnecting… ({0} of 3)', n));
-      setTimeout(function () { if (S && !S.blocking) startStream(at); }, 1200 * n);
+      retryLater(function () { startStream(at); }, 1200 * n);
       return;
     }
     S.blocking = true;
@@ -618,8 +619,12 @@ var PlayerUI = (function () {
   }
   function stepSeek(dir, repeat) {
     if (S.seekPending == null) { S.seekPending = curTime(); S.seekReps = 0; }
-    S.seekReps = repeat ? S.seekReps + 1 : Math.max(0, S.seekReps - 1) + 1;
-    var step = S.seekReps > 12 ? 120000 : S.seekReps > 5 ? 30000 : 10000;
+    /* Each press while the jump is still being chosen counts, held or tapped (some remotes never say "held", so
+       tapping used to stay at the smallest step for ever): the first 5 presses move one step each, the next 7 three
+       steps each, and after that twelve. The step itself is the viewer's choice (Settings: 10, 30 or 60 seconds). */
+    S.seekReps++;
+    var base = (+Store.settings().seekStep || 10) * 1000;
+    var step = S.seekReps > 12 ? base * 12 : S.seekReps > 5 ? base * 3 : base;
     var d = curDur();
     S.seekPending = Math.max(0, Math.min(d ? d - 3000 : Infinity, S.seekPending + dir * step));
     updateBar(); showOsd(0);
@@ -800,9 +805,19 @@ var PlayerUI = (function () {
         showOsd();
       });
   }
+  /* a reopen after an error, a moment later: only for the same session and the same channel (a retry left over from
+     a channel already zapped away from used to open again over the new one), and dropped by any new start */
+  function retryLater(fn, ms) {
+    var sess = S, ch = S.channel;
+    clearTimeout(S.retryT);
+    S.retryT = setTimeout(function () { if (S === sess && S.channel === ch && !S.blocking) fn(); }, ms);
+  }
+  /* another channel: its own count of tries */
+  function newChannel() { clearTimeout(S.retryT); S.errTries = 0; }
   function zap(dir) {
     var list = S.list;
     if (!list || list.length < 2) return;
+    newChannel();
     S.index = (S.index + dir + list.length) % list.length;
     S.channel = list[S.index];
     buildLiveOsd(null); showOsd(5000);
@@ -816,6 +831,8 @@ var PlayerUI = (function () {
     clearTimeout(digitTimer);
     digitTimer = setTimeout(function () {
       var n = Number(digits); digits = '';
+      if (!S || !S.list) return;   // the player was closed meanwhile
+      newChannel();
       var i = S.list.findIndex(function (c) { return Number(c.num) === n; });
       if (i < 0) { App.toast(T('Channel {0} is not in this list', n)); return; }
       S.index = i; S.channel = S.list[i]; buildLiveOsd(null); showOsd(5000); startStream();
@@ -825,15 +842,34 @@ var PlayerUI = (function () {
     var box = h('div', { class: 'zap-list' }, [h('h3', { text: T('Channels') })]);
     var inner = h('div', { class: 'inner', 'data-zone': 'zap' });
     var curEl = null;
-    S.list.forEach(function (ch, i) {
+    /* Only the channels around the one playing are built (200 each way), and more as the focus nears either end:
+       "All Channels" can hold thousands, and building them all, each with its full-size logo, froze the picture and
+       could run the TV out of memory. Logos are the small saved copies, loaded only near the screen. */
+    var list = S.list, STEP = 200, lo = Math.max(0, S.index - STEP), hi = Math.min(list.length, S.index + STEP + 1);
+    function rowFor(i) {
+      var ch = list[i], logo = h('div', { class: 'logo' });
+      if (ch.icon) {
+        var li = h('img', { alt: '', class: 'logo-img' });
+        li.onerror = function () { li.remove(); };
+        logo.appendChild(li);
+        Cache.lazy(li, ch.icon, 184);
+      }
       var el = h('div', { class: 'ch' + (i === S.index ? ' playing' : '') }, [
-        h('div', { class: 'num', text: ch.num ? String(ch.num) : '' }),
-        h('div', { class: 'logo', style: { backgroundImage: ch.icon ? 'url("' + ch.icon + '")' : 'none' } }),
+        h('div', { class: 'num', text: ch.num ? String(ch.num) : '' }), logo,
         h('div', { class: 'name', text: ch.name, dir: 'auto' })]);
-      Focus.make(el, function () { closeZap(); S.index = i; S.channel = ch; buildLiveOsd(null); showOsd(4000); startStream(); });
-      if (i === S.index) curEl = el;
-      inner.appendChild(el);
-    });
+      Focus.make(el, function () { closeZap(); newChannel(); S.index = i; S.channel = ch; buildLiveOsd(null); showOsd(4000); startStream(); },
+        function () { if (i >= hi - 10 && hi < list.length) growDown(); if (i <= lo + 9 && lo > 0) growUp(); });
+      return el;
+    }
+    function growDown() { for (var to = Math.min(list.length, hi + STEP); hi < to; hi++) inner.appendChild(rowFor(hi)); }
+    function growUp() {
+      var to = Math.max(0, lo - STEP), frag = document.createDocumentFragment(), before = inner.scrollHeight;
+      for (var i = to; i < lo; i++) frag.appendChild(rowFor(i));
+      lo = to;
+      inner.insertBefore(frag, inner.firstChild);
+      inner.scrollTop += inner.scrollHeight - before;   // the rows on screen stay where they were
+    }
+    for (var zi = lo; zi < hi; zi++) { var zel = rowFor(zi); if (zi === S.index) curEl = zel; inner.appendChild(zel); }
     box.appendChild(inner);
     osd.appendChild(box);
     S.zapOpen = box;
@@ -845,6 +881,7 @@ var PlayerUI = (function () {
   /* ---------- start a stream ---------- */
   function startStream(startMs) {
     if (!S) return;
+    clearTimeout(S.retryT);
     var api = App.api;
     if (S.kind === 'live') {
       var ch = S.channel;
@@ -989,12 +1026,35 @@ var PlayerUI = (function () {
     if (!v.trailer) ytFindNeighbours(v);   // a trailer: no channel list, it just ends
     Channel.stream(v.id).then(function (st) {
       if (S !== mine) return;
-      S.url = st.url; S.durationHint = st.duration || 0;
-      Player.open(st.url, { startMs: st.live ? 0 : (startMs || 0), live: st.live, title: v.title, durationHint: S.durationHint });
+      S.durationHint = st.duration || 0;
+      // Samsung: HD from YouTube's separate picture and sound streams, when the TV's browser engine can play them
+      var hd = !st.live && st.videos && st.videos.length && Player.canDash(st.videos[0].mime, st.audio.mime);
+      var plain = function () {
+        if (!st.url) { yt.direct = false; ytEmbed(v, startMs); return; }   // no 360p stream for this video: YouTube's player
+        S.url = st.url;
+        Player.open(st.url, { startMs: st.live ? 0 : (startMs || 0), live: st.live, title: v.title, durationHint: S.durationHint });
+      };
+      if (!hd) { plain(); return; }
+      // only when YouTube lets the whole video be read (else it would start and stop a few seconds in)
+      var f = ytPickHd(st, +ytQuality());
+      Channel.readable([f, st.audio]).then(function (ok) {
+        if (S !== mine) return;
+        if (!ok) { plain(); return; }
+        S.ytStream = st;
+        ytOpenHd(f, startMs || 0);
+      });
     }, function () {
       if (S !== mine) return;
       yt.direct = false; ytEmbed(v, startMs);   // YouTube refused: its own player then
     });
+  }
+  // the quality asked for, or the nearest below it (else the lowest there is)
+  function ytPickHd(st, want) {
+    return st.videos.filter(function (f) { return f.q <= want; })[0] || st.videos[st.videos.length - 1];
+  }
+  function ytOpenHd(f, startMs) {
+    S.ytQ = f.q; S.url = 'ytdash:' + S.video.id;
+    Player.open(S.url, { startMs: startMs || 0, title: S.title, durationHint: S.durationHint, dash: { video: f, audio: S.ytStream.audio, duration: S.ytStream.duration } });
   }
   function ytEmbed(v, startMs) {
     yt.direct = false;
@@ -1047,7 +1107,9 @@ var PlayerUI = (function () {
       if (!S || S.kind !== 'yt') return;
       info = info || { rates: [1], rate: 1, tracks: [], captions: null };
       var q = ytQuality(), items = [{ head: 'Quality' }], tv = Platform.name === 'tizen' || Platform.name === 'webos';
-      if (tv) items.push({ label: '360p · no ads', a: 'noads', v: true, checked: yt.direct });
+      var hdList = yt.direct && S.ytQ && S.ytStream ? S.ytStream.videos : null;
+      if (hdList) hdList.forEach(function (f) { items.push({ label: T('{0}p · no ads', f.q), a: 'hdq', v: f.q, checked: f.q === S.ytQ }); });
+      else if (tv) items.push({ label: 'No ads, when YouTube allows it', a: 'noads', v: true, checked: yt.direct });
       if (!yt.direct) [['1080', '1080p (Full HD)'], ['720', '720p (recommended)'], ['480', '480p'], ['360', '360p (slow internet)']].forEach(function (x) {
         items.push({ label: x[1], a: 'q', v: x[0], checked: q === x[0] });
       });
@@ -1071,6 +1133,12 @@ var PlayerUI = (function () {
           Store.setSetting('ytQuality', it.v); App.toast(T('Quality: {0}', T(it.label)));
           if (Platform.name === 'tizen' || Platform.name === 'webos') Store.setSetting('ytNoAds', false);
           if (yt.frame) applyYtQuality(yt.frame);
+        }
+        if (it.a === 'hdq' && it.v !== S.ytQ) {   // another quality of the same video, from the same moment
+          if (YT_SIZES[String(it.v)]) Store.setSetting('ytQuality', String(it.v));
+          var at = curTime();
+          ytOpenHd(S.ytStream.videos.filter(function (f) { return f.q === it.v; })[0], at);
+          App.toast(T('Quality: {0}', it.v + 'p'));
         }
         if (it.a === 'noads' && it.v !== yt.direct) {   // switch players, continuing from the same moment
           Store.setSetting('ytNoAds', it.v); save(true);

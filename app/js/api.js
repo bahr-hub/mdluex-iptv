@@ -73,11 +73,17 @@ var Api = (function () {
   function getJSONNow(url, timeout) {
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, timeout);
-    return fetch(url, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+    // a second limit of the app's own, for the whole answer: on TVs that cannot stop a request, and for a reply
+    // that starts and then stalls, the wait still ends (and the next request in the queue gets its turn)
+    var hard, tooLong = new Promise(function (_, rej) {
+      hard = setTimeout(function () { var e = new Error('Aborted'); e.name = 'AbortError'; rej(e); }, timeout + 4000);
+    });
+    return Promise.race([fetch(url, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw httpError(r.status);
         return r.text();
-      })
+      }), tooLong])
+      .then(function (v) { clearTimeout(hard); return v; }, function (e) { clearTimeout(hard); throw e; })
       .then(function (txt) {
         if (!txt || !txt.trim()) throw new ApiError(T('Server sent an empty reply'), 'empty');
         return parseLoose(txt);
@@ -128,9 +134,18 @@ var Api = (function () {
   /* whole catalogs (tens of MB): refreshed in the background one at a time, and not in the first half minute */
   var bgQueue = Promise.resolve(), started = Date.now();
   function isBig(params) { return !!params && /^get_(vod_streams|series|live_streams)$/.test(params.action) && params.category_id == null; }
+  /* A whole catalog arriving is read in one go (a second or more during which a TV answers no key), so it waits
+     until the remote has been still for half a minute. */
+  var lastKey = Date.now();
+  if (typeof document !== 'undefined') document.addEventListener('keydown', function () { lastKey = Date.now(); }, true);
+  function whenIdle() {
+    return new Promise(function (res) {
+      (function look() { if (Date.now() - lastKey > 30000) res(); else setTimeout(look, 5000); })();
+    });
+  }
   function inBackground(job, big) {
     var wait = Math.max(4000, big ? 30000 - (Date.now() - started) : 0);
-    var run = function () { return new Promise(function (r) { setTimeout(r, wait); }).then(job).catch(function () {}); };
+    var run = function () { return new Promise(function (r) { setTimeout(r, wait); }).then(big ? whenIdle : null).then(job).catch(function () {}); };
     if (!big) return run();
     bgQueue = bgQueue.then(run);
     return bgQueue;
@@ -256,6 +271,10 @@ var Api = (function () {
   Xtream.prototype.vodInfo = function (id) { return this.call({ action: 'get_vod_info', vod_id: id }, { ttl: 30 * 60 * 1000 }); };
   Xtream.prototype.seriesInfo = function (id) { return this.call({ action: 'get_series_info', series_id: id }, { ttl: 5 * 60 * 1000, fresh: 10 * 60 * 1000 }); };
   Xtream.prototype.shortEpg = function (id) {
+    // the TV guide of the channel under the focus never stands in the way of a list or a page: when requests are
+    // already waiting for their turn, it is skipped (it is asked again the next time the channel is focused)
+    var k = JSON.stringify({ action: 'get_short_epg', stream_id: id, limit: 4 });
+    if (waiting.length && !this.cache[k]) return Promise.resolve([]);
     return this.call({ action: 'get_short_epg', stream_id: id, limit: 4 }, { ttl: 5 * 60 * 1000, retries: 0, timeout: 8000 })
       .then(function (d) {
         return arr(d && d.epg_listings).map(function (e) {

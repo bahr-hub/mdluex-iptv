@@ -1,6 +1,6 @@
 [package]
 name = "mdluex-iptv-windows"
-version = "1.6.11"
+version = "1.6.12"
 edition = "2021"
 description = "Mdluex IPTV for Windows PCs: the shared app in a WebView2 window, streams played through a bundled FFmpeg"
 license-file = "../../LICENSE"

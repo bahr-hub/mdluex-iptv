@@ -140,6 +140,8 @@
     };
   }
 
+  var hadAbort = typeof AbortController !== 'undefined';
+  var abortErr = function () { var e = new Error('Aborted'); e.name = 'AbortError'; return e; };
   if (typeof AbortController === 'undefined') {
     var Signal = function () { this.aborted = false; this._l = []; this.onabort = null; };
     Signal.prototype.addEventListener = function (t, fn) { if (t === 'abort') this._l.push(fn); };
@@ -153,8 +155,27 @@
   }
 
   /* Chrome < 42: no fetch(); an XMLHttpRequest version that honours AbortController */
+  /* Chrome 42-65 (Samsung 2018-2019, LG 2018-2020): fetch() exists but knows nothing of AbortController, so a
+     request "stopped" after its time limit kept waiting, for as long as the TV's own network limit (minutes on a
+     server that does not answer), and everything queued behind it waited too. The request itself can't be
+     stopped there, but its promise now ends when it is aborted, so the app moves on. */
+  if (typeof window.fetch !== 'undefined' && !hadAbort) {
+    var nativeFetch = window.fetch;
+    window.fetch = function (url, opts) {
+      var sig = opts && opts.signal;
+      if (!sig || !sig.addEventListener) return nativeFetch.call(window, url, opts);
+      var o = {};
+      for (var k in opts) if (k !== 'signal') o[k] = opts[k];
+      return new Promise(function (resolve, reject) {
+        if (sig.aborted) { reject(abortErr()); return; }
+        var onAbort = function () { reject(abortErr()); };
+        sig.addEventListener('abort', onAbort);
+        nativeFetch.call(window, url, o).then(function (r) { sig.removeEventListener('abort', onAbort); resolve(r); },
+          function (e) { sig.removeEventListener('abort', onAbort); reject(e); });
+      });
+    };
+  }
   if (typeof window.fetch === 'undefined') {
-    var abortErr = function () { var e = new Error('Aborted'); e.name = 'AbortError'; return e; };
     window.fetch = function (url, opts) {
       opts = opts || {};
       return new Promise(function (resolve, reject) {

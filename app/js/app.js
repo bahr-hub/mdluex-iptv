@@ -454,7 +454,10 @@ var App = (function () {
         if (currentView.params === entry.params && !main.querySelector('.loader')) { ld = loader('Loading…'); ld.classList.add('view-loader'); main.appendChild(ld); }
       }, 350);
       var unload = function () { clearTimeout(lt); if (ld && ld.parentNode) ld.parentNode.removeChild(ld); };
-      p.then(function () { unload(); focusIt(); }, function (e) { unload(); showError(main, e); openSidebar(); });
+      // (a screen already left when its data arrives must not move the focus or put its error on the next screen)
+      var mine = currentView;
+      p.then(function () { unload(); if (currentView === mine) focusIt(); },
+        function (e) { unload(); if (currentView === mine) { showError(main, e); openSidebar(); } });
     } else focusIt();
   }
   function back() {
@@ -489,7 +492,7 @@ var App = (function () {
       h('p', { text: (e && e.message) || String(e) })
     ]);
     var row = h('div', { class: 'btn-row' });
-    row.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Try again'), 'data-autofocus': '1' }), function () { if (api && api.cache) api.cache = {}; render(stack[stack.length - 1], {}); }));
+    row.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Try again'), 'data-autofocus': '1' }), function () { if (api && api.cache) { api.cache = {}; delete api._grp; delete api._grpReady; } render(stack[stack.length - 1], {}); }));
     row.appendChild(Focus.make(h('div', { class: 'btn', text: T('Settings') }), function () { go('settings', {}, { reset: true }); }));
     box.appendChild(row);
     main.appendChild(box);

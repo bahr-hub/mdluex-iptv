@@ -55,11 +55,16 @@ var Cache = (function () {
     }
     function done() { running--; pump(); }
   }
+  /* a picture's server that never answers must not hold one of the six download places for minutes */
+  function timed(p) {
+    var t, late = new Promise(function (_, rej) { t = setTimeout(function () { rej(new Error('timeout')); }, 15000); });
+    return Promise.race([p, late]).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
+  }
   function fromNet(url) {
-    return fetch(url, { cache: 'force-cache' }).then(function (r) {
+    return timed(fetch(url, { cache: 'force-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.blob();
-    }).then(function (b) {
+    })).then(function (b) {
       if (/^(text|application\/json)/.test(b.type || '')) throw new Error('not an image');
       if (b.size && b.size <= IMG_MAX_BYTES) {
         tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: b }, url); }).then(trimSoon, function () {});
@@ -156,7 +161,9 @@ var Cache = (function () {
     // newest first: the page on screen now goes before pages already left
     queue.unshift(function () {
       if (!pending[key] || !pending[key].length) { delete pending[key]; return Promise.resolve(); }   // nobody waits any more
-      return tx('img', 'readonly', function (s) { return s.get(key); }).then(function (r) {
+      // (the device's store failing to answer is the same as the picture not being there: it is still downloaded
+      //  and shrunk; it used to fall back to the full-size original, 7 times the memory per poster)
+      return tx('img', 'readonly', function (s) { return s.get(key); }).then(null, function () { return null; }).then(function (r) {
         if (r && r.b) {
           // remember it was used, so busy pictures are kept (at most once a day)
           if (Date.now() - r.t > 86400000) tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: r.b }, key); }).catch(function () {});
@@ -164,7 +171,7 @@ var Cache = (function () {
         }
         if (!w) return fromNet(url);
         // a card's picture: the full one (saved, or downloaded without keeping it), shrunk, and the small one kept
-        return tx('img', 'readonly', function (s) { return s.get(url); }).then(function (r2) {
+        return tx('img', 'readonly', function (s) { return s.get(url); }).then(null, function () { return null; }).then(function (r2) {
           return r2 && r2.b ? r2.b : fetchBlob(url);
         }).then(function (big) {
           return shrink(big, w).then(function (small) {
@@ -188,10 +195,10 @@ var Cache = (function () {
     return function () { var l = pending[key]; if (l) { var i = l.indexOf(show); if (i >= 0) l.splice(i, 1); } };
   }
   function fetchBlob(url) {
-    return fetch(url, { cache: 'force-cache' }).then(function (r) {
+    return timed(fetch(url, { cache: 'force-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.blob();
-    }).then(function (b) {
+    })).then(function (b) {
       if (/^(text|application\/json)/.test(b.type || '')) throw new Error('not an image');
       return b;
     });
@@ -243,6 +250,7 @@ var Cache = (function () {
   function overBudget() {
     drawn = drawn.filter(function (im) { if (document.documentElement.contains(im)) return true; im._mdxDrawn = false; im._mdxOn = false; return false; });
     if (drawn.length <= BUDGET) return;
+    if (!io) return;   // no way to know what is near the screen, and nothing would load a dropped picture again
     var far = drawn.filter(function (im) { return !im._mdxNear; }).sort(function (a, b) { return (a._mdxSeen || 0) - (b._mdxSeen || 0); });
     var drop = far.slice(0, Math.max(0, drawn.length - Math.floor(BUDGET * 0.85)));
     drop.forEach(function (im) {
