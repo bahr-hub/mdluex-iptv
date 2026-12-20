@@ -932,6 +932,9 @@ html.phone .osd-bar { height: 14px; }
 .cast-fade { margin: 0 -16px; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 150px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 150px), transparent 100%); }
 html[dir=rtl] .cast-fade, .hero.rtl .cast-fade { -webkit-mask-image: linear-gradient(270deg, #000 0, #000 calc(100% - 150px), transparent 100%); mask-image: linear-gradient(270deg, #000 0, #000 calc(100% - 150px), transparent 100%); }
 .cast-fade.moved, html[dir=rtl] .cast-fade.moved, .hero.rtl .cast-fade.moved { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 150px, #000 calc(100% - 150px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 150px, #000 calc(100% - 150px), transparent 100%); }
+/* TVs: no CSS fade (their engines drop it once the row moves): each card's own opacity is set instead (castStrip) */
+.cast-fade.by-card, html[dir=rtl] .cast-fade.by-card, .hero.rtl .cast-fade.by-card, .cast-fade.by-card.moved { -webkit-mask-image: none !important; mask-image: none !important; }
+.cast-fade.by-card .card { transition: transform .14s ease, opacity .18s ease; }
 .detail .facts .cast-block { margin-top: 0; }
 .person-head { display: flex; align-items: center; margin: 120px 60px 10px; }
 .person-head .ph { position: relative; flex: none; width: 140px; height: 140px; border-radius: 50%; overflow: hidden; background: var(--panel2); margin-right: 30px; }

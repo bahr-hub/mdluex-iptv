@@ -163,10 +163,32 @@
       if (c.right > r.right - m) s.scrollLeft += (c.right - (r.right - m)) / k;
       else if (c.left < r.left + m) s.scrollLeft -= ((r.left + m) - c.left) / k;
     }
-    list.forEach(function (p) { s.appendChild(personTile(p, function (el) { keepClear(el); if (onFocus) onFocus(el); })); });
+    list.forEach(function (p) { s.appendChild(personTile(p, function (el) { keepClear(el); if (tv) shade(); if (onFocus) onFocus(el); })); });
     // (the fade is on a still wrapper around the moving row: on the TV a fade on the row itself vanished once it moved)
     var fade = h('div', { class: 'cast-fade' }, [s]);
-    s.addEventListener('scroll', function () { fade.classList.toggle('moved', Math.abs(s.scrollLeft) > 4); });
+    /* TVs: their engines lose a CSS fade on a row once it has moved (it came back as a hard cut). There the cards
+       themselves fade instead: a card cut by the row's edge is drawn faint, the more of it is cut the fainter, and
+       cards fully inside are plain. Set from each card's place whenever the row moves. */
+    var tv = Platform.name === 'tizen' || Platform.name === 'webos', shadeT = 0;
+    function shade() {
+      var r = s.getBoundingClientRect(), kids = s.children;
+      if (!r.width) return;
+      for (var i = 0; i < kids.length; i++) {
+        var c = kids[i].getBoundingClientRect(), w = c.width || 1;
+        var seen = Math.max(0, Math.min(c.right, r.right) - Math.max(c.left, r.left)) / w;   // the part of the card inside the row
+        var o = seen >= 0.98 ? '' : String(Math.round((0.08 + 0.42 * seen) * 100) / 100);
+        if (kids[i].classList.contains('focused')) o = '';
+        if (kids[i].style.opacity !== o) kids[i].style.opacity = o;
+      }
+    }
+    if (tv) {
+      fade.classList.add('by-card');
+      setTimeout(shade, 0); setTimeout(shade, 600);
+    }
+    s.addEventListener('scroll', function () {
+      fade.classList.toggle('moved', Math.abs(s.scrollLeft) > 4);
+      if (tv) { shade(); clearTimeout(shadeT); shadeT = setTimeout(shade, 250); }   // (and once more when the move has settled)
+    });
     return h('div', { class: 'cast-block' }, [h('div', { class: 'cast-title', text: T('Cast and crew') }), fade]);
   }
   function watchTrailer(id, name) { PlayerUI.playYouTube({ id: id, title: T('Trailer: {0}', name), ch: name, trailer: true }, 0); }
