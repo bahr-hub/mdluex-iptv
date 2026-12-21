@@ -35,15 +35,64 @@ var Quran = (function () {
 
   /* ---------- tafsir ---------- */
   var tafsirCatalogCache = null;
+  /* The tafsirs come in eight languages. Each language keeps its own chosen edition. */
+  var TAFSIR_LANGS = {
+    arabic: { name: "العربية", rtl: true, title: "التفسير", verse: "الآية ", none: "لا يتوفر تفسير لهذه الآية." },
+    english: { name: "English", title: "Tafsir", verse: "Verse " },
+    urdu: { name: "اردو", rtl: true, title: "تفسیر", verse: "آیت " },
+    bengali: { name: "বাংলা", title: "তাফসীর", verse: "আয়াত " },
+    russian: { name: "Русский", title: "Тафсир", verse: "Аят " },
+    spanish: { name: "Español", title: "Tafsir", verse: "Aleya " },
+    swahili: { name: "Kiswahili", title: "Tafsiri", verse: "Aya " },
+    kurdish: { name: "کوردی", rtl: true, title: "تەفسیر", verse: "ئایەتی " }
+  };
+  function tafsirChoice(p) {
+    p = p || prefs();
+    var lang = TAFSIR_LANGS[p.tafsirLanguage] ? p.tafsirLanguage : "arabic", L = TAFSIR_LANGS[lang];
+    var ids = p.tafsirIds || {}, names = p.tafsirNames || {};
+    return {
+      lang: lang, label: L.name, rtl: !!L.rtl, title: L.title, verse: L.verse,
+      none: L.none || "No tafsir is available for this verse.",
+      id: lang === "arabic" ? p.tafsirAr : lang === "english" ? p.tafsirEn : ids[lang],
+      name: lang === "arabic" ? (p.tafsirArName || "التفسير الميسر") : lang === "english" ? (p.tafsirEnName || "Ibn Kathir (Abridged)") : (names[lang] || "")
+    };
+  }
+  function setTafsir(lang, id, name) {
+    if (lang === "arabic") { setPref("tafsirAr", id); setPref("tafsirArName", name); }
+    else if (lang === "english") { setPref("tafsirEn", id); setPref("tafsirEnName", name); }
+    else {
+      var p = prefs(), ids = p.tafsirIds || {}, names = p.tafsirNames || {};
+      ids[lang] = id; names[lang] = name;
+      setPref("tafsirIds", ids); setPref("tafsirNames", names);
+    }
+  }
   function loadTafsirCatalogs() {
     if (tafsirCatalogCache) return tafsirCatalogCache;
     tafsirCatalogCache = Promise.all([content("/resources/tafsirs?language=ar"), content("/resources/tafsirs?language=en")])
       .then(function (results) {
-        var by = function (list, lang) { return (list || []).filter(function (item) { return String(item.language_name || "").toLowerCase() === lang; }); };
-        return { arabic: by(results[0].tafsirs, "arabic"), english: by(results[1].tafsirs, "english") };
+        var out = {};
+        function put(list, only) {
+          (list || []).forEach(function (item) {
+            var lang = String(item.language_name || "").toLowerCase();
+            if (!TAFSIR_LANGS[lang] || (only ? lang !== only : lang === "arabic")) return;
+            (out[lang] = out[lang] || []).push(item);
+          });
+        }
+        put(results[0].tafsirs, "arabic");   // Arabic editions with their Arabic names
+        put(results[1].tafsirs, null);       // the other languages
+        return out;
       })
       .catch(function (error) { tafsirCatalogCache = null; throw error; });
     return tafsirCatalogCache;
+  }
+  /* about a surah: its themes and background, in Arabic or English */
+  var infoCache = {};
+  function chapterInfo(id) {
+    var lang = typeof I18N !== "undefined" && I18N.rtl ? "ar" : "en", k = id + ":" + lang;
+    if (!infoCache[k]) infoCache[k] = content("/chapters/" + encodeURIComponent(id) + "/info?language=" + lang)
+      .then(function (d) { return (d && d.chapter_info) || null; })
+      .then(null, function (e) { delete infoCache[k]; throw e; });
+    return infoCache[k];
   }
   function tafsirLabel(item, displayLanguage) {
     var translated = item.translated_name;
@@ -104,21 +153,31 @@ var Quran = (function () {
   var OLD_RECITERS = { 6: "mahmoud-husary/r1", 12: "mahmoud-husary/r6", 9: "muhammad-minshawi/r1", 168: "muhammad-minshawi/r3", 2: "abdulbasit-abdulsamad/r3",
     1: "abdulbasit-abdulsamad/r1", 7: "mishary-alafasy/r1", 173: "mishary-alafasy/r1", 3: "abdulrahman-sudais/r1", 10: "saud-shuraim/r1", "mp3q:111": "muhammad-jibreel/r1" };
   function pinnedOnly() { return PINNED.map(function (p) { return { id: "mp3q:" + p[0], code: p[0], source: "mp3q", ar: p[1], en: p[2], pinned: true }; }); }
-  var RECITERS_KEY = "mdx-qreciters-v4", RECITERS_TTL = 7 * 864e5;
+  var RECITERS_KEY = "mdx-qreciters-v5", RECITERS_TTL = 7 * 864e5;
   var mp3qReciters = null, mp3qRecitersLoading = null;
-  function ordered(list) {
+  function ordered(list, qf) {
     var by = {}; list.forEach(function (r) { by[r.code] = r; });
     var top = PINNED.map(function (p) { var r = by[p[0]]; return r ? { id: r.id, code: r.code, source: "mp3q", ar: p[1], en: p[2], style: r.style, pinned: true } : null; }).filter(Boolean);
     var seen = {}; top.forEach(function (r) { seen[r.code] = 1; });
     var rest = list.filter(function (r) { return !seen[r.code]; }).sort(function (a, b) { return String(a.ar).localeCompare(String(b.ar), "ar"); });
-    return top.concat(rest);
+    // order: the Egyptian reciters, then Quran.com's reciters (every word timed), then everyone else
+    return top.concat((qf || []).slice().sort(function (a, b) { return String(a.ar).localeCompare(String(b.ar), "ar"); }), rest);
   }
   function fetchReciters() {
     if (mp3qRecitersLoading) return mp3qRecitersLoading;
     mp3qRecitersLoading = Promise.all([
       getJSON(MP3Q_API + "/reciters?locale=ar&all=true"),
-      getJSON(MP3Q_API + "/recitations?locale=ar&riwayah=hafs_an_asim&has=ayah_timings&all=true")
+      getJSON(MP3Q_API + "/recitations?locale=ar&riwayah=hafs_an_asim&has=ayah_timings&all=true"),
+      content("/resources/chapter_reciters?language=ar").then(null, function () { return null; })
     ]).then(function (results) {
+      /* Quran.com's own reciters: their recordings are timed word by word, so each word lights up as it is read */
+      var qf = ((results[2] && results[2].reciters) || []).map(function (r) {
+        var styleEn = (r.style && r.style.name) || "", styleAr = (r.style && r.style.translated_name && r.style.translated_name.name) || "";
+        var plain = /^murattal$/i.test(styleEn) || !styleEn;
+        return { id: "qf:" + r.id, qf: r.id, source: "qf", words: true,
+          ar: ((r.translated_name && r.translated_name.name) || r.name) + (plain ? "" : " (" + (styleAr || styleEn) + ")"),
+          en: String(r.name || "").replace(/\s*-\s*beta/i, "") + (plain ? "" : " (" + styleEn + ")") };
+      });
       var people = (results[0] && results[0].data) || [], recitations = (results[1] && results[1].data) || [], peopleByCode = {};
       people.forEach(function (person) { if (person && person.code) peopleByCode[person.code] = person; });
       var STYLE = { mujawwad: ["مجود", "Mujawwad"], muallim: ["المعلم", "Teacher"] };
@@ -133,7 +192,7 @@ var Quran = (function () {
           ar: (person.name || person.name_latin) + (st ? " (" + st[0] + ")" : ""), en: (person.name_latin || person.name) + (st ? " (" + st[1] + ")" : "") };
       }).filter(Boolean);
       if (!list.length) throw new Error("MP3Quran returned no Hafs recitations with timings");
-      mp3qReciters = ordered(list);
+      mp3qReciters = ordered(list, qf);
       try { localStorage.setItem(RECITERS_KEY, JSON.stringify({ t: Date.now(), list: mp3qReciters })); } catch (e) {}
       mp3qRecitersLoading = null;
       return mp3qReciters;
@@ -263,7 +322,8 @@ var Quran = (function () {
     // a reciter chosen in an earlier version (Quran.com's numbers) is carried over to the same reciter in the new list;
     // one that was never chosen (reciterSet) is the default, Al-Husary
     var r = settings.reciter;
-    if (String(r || "").indexOf("mp3q:") !== 0 || OLD_RECITERS[r]) {
+    if (String(r || "").indexOf("qf:") === 0) { /* a Quran.com reciter: kept */ }
+    else if (String(r || "").indexOf("mp3q:") !== 0 || OLD_RECITERS[r]) {
       settings.reciter = settings.reciterSet && OLD_RECITERS[r] ? "mp3q:" + OLD_RECITERS[r] : DEFAULT_RECITER_ID;
     } else if (!settings.reciterSet && !settings.reciterV4) settings.reciter = DEFAULT_RECITER_ID;
     if (settings.tafsirEnabled != null && Store.settings().quran && Store.settings().quran.tafsir == null) settings.tafsir = !!settings.tafsirEnabled;
@@ -286,6 +346,7 @@ var Quran = (function () {
     var hit = list.filter(function (r) { return r.id === id; })[0];
     if (hit) return hit;
     if (id.indexOf("mp3q:") === 0 && id.indexOf("/") > 0) return { id: id, code: id.slice(5), source: "mp3q", ar: "", en: "" };
+    if (id.indexOf("qf:") === 0) return { id: id, qf: Number(id.slice(3)), source: "qf", ar: "", en: "", words: true };
     return list.filter(function (r) { return r.id === DEFAULT_RECITER_ID; })[0] || pinnedOnly()[0];
   }
   function reciterName(r) {
@@ -859,7 +920,26 @@ var Quran = (function () {
       return audioCache[k];
     }
 
-    return Promise.reject(new Error("Choose an MP3Quran reciter"));
+    if (selectedReciter.source === "qf") {
+      audioCache[k] = content("/chapter_recitations/" + encodeURIComponent(selectedReciter.qf) + "/" + encodeURIComponent(ch) + "?segments=true")
+        .then(function (d) {
+          var f = d && d.audio_file, ts = f && (f.timestamps || f.verse_timings);
+          if (!f || !f.audio_url || !Array.isArray(ts)) throw new Error("Audio or verse timings are unavailable for this recitation");
+          return {
+            url: f.audio_url,
+            verses: ts.map(function (t) {
+              return {
+                n: Number(String(t.verse_key).split(":")[1]), from: Number(t.timestamp_from), to: Number(t.timestamp_to),
+                words: (t.segments || []).filter(function (g) { return Array.isArray(g) && g.length >= 3; })
+                  .map(function (g) { return { p: Number(g[0]), from: Number(g[1]), to: Number(g[2]) }; })
+              };
+            }).filter(function (v) { return v.n > 0; })
+          };
+        })
+        .then(null, function (error) { delete audioCache[k]; throw error; });
+      return audioCache[k];
+    }
+    return Promise.reject(new Error("Choose a reciter"));
   }
 
   /* ---------- audio: one <audio> element, polled ~12 times a second to follow the recitation ---------- */
@@ -1201,7 +1281,7 @@ var Quran = (function () {
     tafsirToPlainText: tafsirToPlainText,
     qfSurahNameFont: qfSurahNameFont,
     tajweedPageForVerse: tajweedPageForVerse,
-    loadTafsirCatalogs: loadTafsirCatalogs,
+    loadTafsirCatalogs: loadTafsirCatalogs, tafsirChoice: tafsirChoice, setTafsir: setTafsir, TAFSIR_LANGS: TAFSIR_LANGS, chapterInfo: chapterInfo,
     tafsirLabel: tafsirLabel,
     tafsirText: tafsirText,
     tajweedPageRows: tajweedPageRows,
@@ -1367,7 +1447,7 @@ var Quran = (function () {
 
         var items = list.map(function (r) {
           var hasAr = /[\u0600-\u06FF]/.test(r.ar || "");
-          return { label: I18N.rtl ? (hasAr ? r.ar : r.en) : (r.en || r.ar) + (hasAr ? "  ·  " + r.ar : ""), id: r.id, checked: String(r.id) === currentId };
+          return { label: I18N.rtl ? (hasAr ? r.ar : r.en) : (r.en || r.ar) + (hasAr ? "  ·  " + r.ar : ""), value: r.source === "qf" ? T("Word by word") : "", id: r.id, checked: String(r.id) === currentId };
         });
 
         return App.menu(T("Choose a reciter"), items, {
@@ -1957,12 +2037,12 @@ var Quran = (function () {
           {
             tafsirPanel = h("section", {
               class: "qcf-tafsir-panel",
-              dir: prefs.tafsirLanguage === "english" ? "ltr" : "rtl",
+              dir: Quran.tafsirChoice(prefs).rtl ? "rtl" : "ltr",
             });
 
             tafsirTitle = h("h2", {
               class: "qcf-tafsir-title",
-              text: prefs.tafsirLanguage === "arabic" ? "التفسير" : "Tafsir",
+              text: Quran.tafsirChoice(prefs).title,
             });
 
             tafsirStatus = h("div", {
@@ -1970,7 +2050,7 @@ var Quran = (function () {
               text: "",
             });
 
-            var tafsirLanguage = prefs.tafsirLanguage === "english" ? "english" : "arabic";
+            var tafsirLanguage = Quran.tafsirChoice(prefs).lang;
             var tafsirEnabled = !!prefs.tafsir;
             tafsirBody = h("div", { class: "qcf-tafsir-body", text: "" });
             function updateTafsirToggleLabel() {}
@@ -2083,7 +2163,7 @@ var Quran = (function () {
             if (!tafsirClip) return false;
             tafsirAt = Math.max(0, Math.min(tafsirPages - 1, n));
             tafsirClip.scrollTop = Math.round(tafsirAt * tafsirStep);
-            var ar = Quran.prefs().tafsirLanguage !== "english";
+            var ar = Quran.tafsirChoice().lang === "arabic";
             function num(v) { return ar ? arDigits(v) : String(v); }
             tafsirMore.textContent = tafsirPages > 1 ? num(tafsirAt + 1) + " / " + num(tafsirPages) + (Platform.touch ? "" : "   CH \u25B2\u25BC") : "";
             return tafsirPages > 1;
@@ -2100,25 +2180,16 @@ var Quran = (function () {
             )
               return;
 
-            var currentPrefs = Quran.prefs();
-            var language =
-              currentPrefs.tafsirLanguage === "english" ? "english" : "arabic";
-            var tafsirId =
-              language === "english"
-                ? currentPrefs.tafsirEn
-                : currentPrefs.tafsirAr;
+            var choice = Quran.tafsirChoice();
+            var language = choice.lang, tafsirId = choice.id;
             var verseKey = ch + ":" + verseNumber;
             var requestId = ++tafsirRequestId;
 
             tafsirLanguage = language;
-            tafsirPanel.dir = language === "arabic" ? "rtl" : "ltr";
-            tafsirTitle.textContent =
-              language === "arabic" ? "التفسير" : "Tafsir";
+            tafsirPanel.dir = choice.rtl ? "rtl" : "ltr";
+            tafsirTitle.textContent = choice.title;
             updateTafsirToggleLabel();
-            tafsirStatus.textContent =
-              language === "arabic"
-                ? "الآية " + String(verseNumber).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; })
-                : "Verse " + verseNumber;
+            tafsirStatus.textContent = choice.verse + (language === "arabic" ? arDigits(verseNumber) : verseNumber);
             tafsirBody.textContent = T("Loading…");
             fitTafsir();
 
@@ -2159,11 +2230,7 @@ var Quran = (function () {
                 if (requestId !== tafsirRequestId || curAyah !== verseNumber)
                   return;
 
-                tafsirBody.textContent = item
-                  ? Quran.tafsirToPlainText(item.text)
-                  : language === "arabic"
-                    ? "لا يتوفر تفسير لهذه الآية."
-                    : "No tafsir is available for this verse.";
+                tafsirBody.textContent = item ? Quran.tafsirToPlainText(item.text) : choice.none;
                 fitTafsir();
               })
               .catch(function (error) {
@@ -3004,7 +3071,7 @@ var Quran = (function () {
   }
   function showTafsir(info) {
     var p = Quran.prefs(), l = p.last, n = l && l.ch === info.id && l.ayah > 0 ? l.ayah : 1;
-    var english = p.tafsirLanguage === "english", id = english ? p.tafsirEn : p.tafsirAr, key = info.id + ":" + n;
+    var id = Quran.tafsirChoice(p).id, key = info.id + ":" + n;
     readingWindow(T("Tafsir"), "سورة " + info.ar + " · " + T("Verse {0}", n), function () {
       return Quran.tafsirText(id, key).then(function (item) { return item ? blocks(Quran.tafsirToPlainText(item.text)) : []; });
     });
@@ -3037,14 +3104,15 @@ var Quran = (function () {
     if (p.tajweed) menuItems.push({ label: "Colour guide on the page", value: onOff(p.legend !== false), a: "legend" });
     menuItems.push({ head: "Tafsir" }, { label: "Tafsir of this verse", a: "tafsirNow" });
     menuItems.push({ label: "Tafsir beside the page", value: onOff(p.tafsir), a: "tafsirSide" });
-    menuItems.push({ label: "Tafsir language", value: p.tafsirLanguage === "english" ? "English" : "العربية", a: "tafsirLanguage" },
-      { label: "Tafsir edition", value: p.tafsirLanguage === "english" ? (p.tafsirEnName || "Ibn Kathir (Abridged)") : (p.tafsirArName || "التفسير الميسر"), a: "tafsirEdition" },
+    var tc = Quran.tafsirChoice(p);
+    menuItems.push({ label: "Tafsir language", value: tc.label, a: "tafsirLanguage" },
+      { label: "Tafsir edition", value: tc.name, a: "tafsirEdition" },
       { head: "Recitation" },
       { label: "Repeat the current verse", value: onOff(p.repeat), a: "repeat" },
       { label: "Highlight timing", value: syncLabel(p.syncMs), a: "sync" },
       { label: "Continue to the next surah", value: onOff(p.autoNext), a: "next" },
       { head: "Surahs" },
-      { label: "Next surah", a: "fwd" }, { label: "Previous surah", a: "bwd" }, { label: "All surahs", a: "list" });
+      { label: "About this surah", a: "about" }, { label: "Next surah", a: "fwd" }, { label: "Previous surah", a: "bwd" }, { label: "All surahs", a: "list" });
 
     App.menu("سورة " + info.ar, menuItems).then(function (it) {
       if (!it) return;
@@ -3054,28 +3122,41 @@ var Quran = (function () {
       if (it.a === "tafsirSide") { Quran.setPref("tafsir", !p.tafsir); redraw(); return; }
       if (it.a === "fwd" || it.a === "bwd") { if (view._turn) view._turn(it.a === "fwd" ? 1 : -1); return; }
       if (it.a === "tafsirLanguage") {
-        App.menu("Tafsir language", [
-          { label: "العربية", language: "arabic", checked: p.tafsirLanguage !== "english" },
-          { label: "English", language: "english", checked: p.tafsirLanguage === "english" }
-        ]).then(function (choice) {
+        Quran.loadTafsirCatalogs().then(function (catalogs) {
+          var langs = Object.keys(Quran.TAFSIR_LANGS).filter(function (l) { return catalogs[l] && catalogs[l].length; });
+          return App.menu("Tafsir language", langs.map(function (l) {
+            return { label: Quran.TAFSIR_LANGS[l].name, value: String(catalogs[l].length), language: l, first: catalogs[l][0], checked: l === tc.lang };
+          }));
+        }).then(function (choice) {
           if (!choice) return;
           Quran.setPref("tafsirLanguage", choice.language);
+          // a language opened for the first time starts with its first edition
+          if (!Quran.tafsirChoice().id && choice.first) Quran.setTafsir(choice.language, Number(choice.first.id), Quran.tafsirLabel(choice.first, choice.language));
           if (view._tafsirAgain) view._tafsirAgain();
-        });
+        }, function () { App.toast("Could not load the list of tafsirs"); });
         return;
       }
       if (it.a === "tafsirEdition") {
-        var language = p.tafsirLanguage === "english" ? "english" : "arabic", prefKey = language === "english" ? "tafsirEn" : "tafsirAr";
         Quran.loadTafsirCatalogs().then(function (catalogs) {
-          return App.menu("Tafsir edition", catalogs[language].map(function (item) {
-            return { label: Quran.tafsirLabel(item, language), name: Quran.tafsirLabel(item, language), id: Number(item.id), checked: Number(item.id) === Number(p[prefKey]) };
+          return App.menu("Tafsir edition", (catalogs[tc.lang] || []).map(function (item) {
+            return { label: Quran.tafsirLabel(item, tc.lang), name: Quran.tafsirLabel(item, tc.lang), id: Number(item.id), checked: Number(item.id) === Number(tc.id) };
           }));
         }).then(function (item) {
           if (!item) return;
-          Quran.setPref(prefKey, item.id);
-          Quran.setPref(prefKey + "Name", item.name);
+          Quran.setTafsir(tc.lang, item.id, item.name);
           if (view._tafsirAgain) view._tafsirAgain();
         }, function () { App.toast("Could not load the list of tafsirs"); });
+        return;
+      }
+      if (it.a === "about") {
+        readingWindow(T("About this surah"), "سورة " + info.ar, function () {
+          return Quran.chapterInfo(info.id).then(function (ci) {
+            if (!ci || !ci.text) return [];
+            var parts = blocks(Quran.tafsirToPlainText(ci.text));
+            if (ci.source) parts.push({ text: ci.source, cls: "q-source" });
+            return parts;
+          });
+        });
         return;
       }
       if (it.a === "rec") pickReciter().then(function (r) { if (r) redraw(); });

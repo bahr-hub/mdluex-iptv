@@ -1699,7 +1699,7 @@ html.touch .scroll-y { padding-bottom: 120px; }
 .mushaf.with-side .mpaper { left: 640px; }
 .mushaf.with-side .quran-bar { left: 1274px; width: 1130px; padding: 0 60px; }
 .mushaf.with-side .quran-bar .qhints .hint { display: none; }
-.mushaf.with-side .quran-bar .qhints .hint:first-child { display: block; }
+.mushaf.with-side .quran-bar .qhints .hint:last-child { display: block; }
 .q-side { position: absolute; top: 21px; left: 21px; bottom: 21px; width: 586px; display: flex; flex-direction: column; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif; }
 .mushaf .q-side > .qcf-tafsir-panel, .mushaf .q-side > .qcf-tajweed-legend {
   position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; width: auto !important; max-width: none !important; min-width: 0 !important;
@@ -1813,3 +1813,4 @@ html.touch .mushaf .q-side .qcf-tafsir-clip, html.platform-pc .mushaf .q-side .q
 
 /* the verse being recited: the same band as on the tajweed page (the verse's own box on each line, solid, 5px corners); the recited word is lit in red */
 .mhl .hla { background: rgba(232,150,140,.30); border-radius: 5px; }
+.q-read-par.q-source { color: var(--muted); font-size: 21px; }
