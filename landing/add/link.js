@@ -4,7 +4,8 @@
    public ntfy.sh relay to that channel; the TV decrypts it with the same key. */
 (function () {
   'use strict';
-  var RELAY = 'https://ntfy.sh/';
+  // where to send: told by the QR code (newer TV apps); kind P = a Piping Server, N = an ntfy-style relay
+  var RELAY = 'https://ntfy.sh/', KIND = 'N';
   var $ = function (id) { return document.getElementById(id); };
 
   var TXT = {
@@ -17,7 +18,7 @@
       send: 'Send to my TV', sending: 'Sending…',
       safe: '🔒 Encrypted on this phone with a key that only your TV has (it was inside the QR code). Nothing is stored.',
       'need': 'Server address and username are required.', 'm3u.bad': "This link doesn't contain a username and password.",
-      'm3u.ok': '✓ Filled in from the link.', 'fail': "Couldn't send. Check your phone's internet and try again.",
+      'm3u.ok': '✓ Filled in from the link.', 'fail': "Couldn't send. Check your phone's internet and try again.", 'old': 'This TV has an older version of the app, which can no longer receive from the phone. Update Mdluex IPTV on the TV, then scan the new code.',
       'done.h': 'Sent!', 'done.wait': "Look at your TV. If it doesn't show up within a few seconds, check that the TV is connected to the internet.",
       'done.got': 'Your TV received it', 'done.gotp': 'You can close this page now. Enjoy!'
     },
@@ -30,7 +31,7 @@
       send: 'إرسال إلى التلفزيون', sending: 'جارٍ الإرسال…',
       safe: '🔒 تُشفَّر على هذا الهاتف بمفتاح لا يملكه إلا تلفزيونك (كان داخل رمز QR). لا يُحفظ أي شيء.',
       'need': 'عنوان الخادم واسم المستخدم مطلوبان.', 'm3u.bad': 'هذا الرابط لا يحتوي على اسم مستخدم وكلمة مرور.',
-      'm3u.ok': '✓ تمت التعبئة من الرابط.', 'fail': 'تعذّر الإرسال. تحقّق من اتصال هاتفك بالإنترنت وحاول مرة أخرى.',
+      'm3u.ok': '✓ تمت التعبئة من الرابط.', 'fail': 'تعذّر الإرسال. تحقّق من اتصال هاتفك بالإنترنت وحاول مرة أخرى.', 'old': 'على هذا التلفزيون نسخة قديمة من التطبيق لم تعد تستقبل من الهاتف. حدّث Mdluex IPTV على التلفزيون ثم امسح الرمز الجديد.',
       'done.h': 'تم الإرسال!', 'done.wait': 'انظر إلى التلفزيون. إن لم تظهر خلال ثوانٍ، تأكّد أن التلفزيون متصل بالإنترنت.',
       'done.got': 'استلمها التلفزيون', 'done.gotp': 'يمكنك إغلاق هذه الصفحة الآن. استمتع!'
     }
@@ -96,7 +97,8 @@
       try {
         var rb = unb64(m[3]), ru = '';
         for (var ri = 0; ri < rb.length; ri++) ru += String.fromCharCode(rb[ri]);
-        if (/^https:\/\/[a-z0-9.-]+(\/[a-z0-9._\/-]*)?\/$/i.test(ru)) RELAY = ru;
+        var rk = ru.charAt(0); ru = ru.slice(1);
+        if ((rk === 'P' || rk === 'N') && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._\/-]*)?\/$/i.test(ru)) { RELAY = ru; KIND = rk; }
       } catch (e) {}
     }
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -143,13 +145,19 @@
     var body = b64url(nonce) + '.' + b64url(chacha20(key, nonce, 1, utf8(data)));
     btn.disabled = true; btn.textContent = t('sending'); msg.className = 'msg'; msg.textContent = '';
     var since = Math.floor(Date.now() / 1000) - 5;
-    fetch(RELAY + topic, { method: 'POST', body: body }).then(function (r) {
+    // a Piping Server answers once the TV has taken the message; it is given a minute for a TV between two waits
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var giveUp = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
+    fetch(RELAY + topic, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain' }, signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      clearTimeout(giveUp);
       if (!r.ok) throw new Error(r.status);
       $('form').classList.add('hide'); $('done').classList.remove('hide');
-      waitForAck(since);
+      if (KIND === 'P') { $('doneH').textContent = t('done.got'); $('doneP').textContent = t('done.gotp'); $('doneH').removeAttribute('data-t'); $('doneP').removeAttribute('data-t'); }
+      else waitForAck(since);
     }).catch(function () {
+      clearTimeout(giveUp);
       btn.disabled = false; btn.textContent = t('send');
-      msg.className = 'msg bad'; msg.textContent = t('fail');
+      msg.className = 'msg bad'; msg.textContent = t(m[3] ? 'fail' : 'old');
     });
   };
 })();

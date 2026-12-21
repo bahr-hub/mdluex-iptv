@@ -6,13 +6,21 @@
    so the relay only ever sees scrambled bytes. Plain ES5 so it runs on 2018 Samsung and older LG TVs. */
 var PhoneLink = (function () {
   'use strict';
-  var NTFY = 'https://ntfy.sh/', PAGE = 'https://iptv.mdluex.com/add/';
-  /* The relay: the app's own (its address comes from the app's key page, so it can move without a new version);
-     the public ntfy.sh only when none is known. The page on the phone is told which one through the QR code. */
+  var PAGE = 'https://iptv.mdluex.com/add/';
+  /* The relay between the phone's page and the TV. Two kinds:
+       P  a Piping Server (github.com/nwtgck/piping-server): the TV waits on an address, the phone posts to the same
+          address, and the server hands the message straight across. Nothing is stored. The public one is the
+          default, so nothing has to be set up.
+       N  a relay that speaks ntfy's two calls (the project's own relay/ worker): messages wait there for a poll.
+     (ntfy.sh itself, used until 1.7.1, stopped taking messages posted by web pages.)
+     The app's key page can name another one ("relay": "piping:https://…/" or "https://…/"), so a relay that goes
+     away is replaced without a new version; the QR code tells the phone's page which one to use. */
+  var DEFAULT_RELAY = { kind: 'P', url: 'https://ppng.io/' };
   function relayNow() {
-    var r = typeof Keys !== 'undefined' ? Keys.get('relay') : null;
-    if (r && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._\/-]*)?$/i.test(r)) return r.replace(/\/*$/, '/');
-    return NTFY;
+    var r = typeof Keys !== 'undefined' ? Keys.get('relay') : null, kind = 'N';
+    if (r && r.indexOf('piping:') === 0) { kind = 'P'; r = r.slice(7); }
+    if (r && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._\/-]*)?$/i.test(r)) return { kind: kind, url: r.replace(/\/*$/, '/') };
+    return DEFAULT_RELAY;
   }
 
   /* ---- ChaCha20 (RFC 8439). The same function is in landing/add/link.js ---- */
@@ -80,35 +88,56 @@ var PhoneLink = (function () {
   function start(onData, isAlive, onExpire) {
     var abc = 'abcdefghijklmnopqrstuvwxyz234567', rb = rand(20), topic = 'mdlx-';
     for (var i = 0; i < 20; i++) topic += abc[rb[i] & 31];
-    var RELAY = relayNow(), relayBytes = new Uint8Array(RELAY.length);
-    for (var ri = 0; ri < RELAY.length; ri++) relayBytes[ri] = RELAY.charCodeAt(ri) & 255;
-    var key = rand(32), url = PAGE + '#' + topic + '.' + b64url(key) + (RELAY === NTFY ? '' : '.' + b64url(relayBytes));
+    var relay = relayNow(), RELAY = relay.url, tag = relay.kind + RELAY, tagBytes = new Uint8Array(tag.length);
+    for (var ri = 0; ri < tag.length; ri++) tagBytes[ri] = tag.charCodeAt(ri) & 255;
+    var key = rand(32), url = PAGE + '#' + topic + '.' + b64url(key) + '.' + b64url(tagBytes);
     var since = Math.floor(Date.now() / 1000) - 10, until = Date.now() + 15 * 60000, seen = {}, done = false;
-    function handle(text) {
-      (text || '').split('\n').forEach(function (line) {
-        if (done || !line) return;
-        var ev; try { ev = JSON.parse(line); } catch (e) { return; }
-        if (ev.event !== 'message' || seen[ev.id]) return;
-        seen[ev.id] = 1;
-        var parts = String(ev.message || '').split('.');
-        if (parts.length !== 2) return;
-        try {
-          var d = JSON.parse(utf8dec(chacha20(key, unb64(parts[0]), 1, unb64(parts[1]))));
-          if (d.t !== topic || !d.server) return;   // anything not sealed with our key fails here
-          done = true;
-          xhr('POST', RELAY + topic, 'ack');   // lets the phone say "received"
-          onData({ name: d.name || '', server: d.server, username: d.username || '', password: d.password || '' });
-        } catch (e) { /* not for us */ }
-      });
+    // one message: "nonce.ciphertext"; only one sealed with this QR code's key opens
+    function take(message) {
+      if (done) return false;
+      var parts = String(message || '').replace(/\s+$/, '').split('.');
+      if (parts.length !== 2) return false;
+      try {
+        var d = JSON.parse(utf8dec(chacha20(key, unb64(parts[0]), 1, unb64(parts[1]))));
+        if (d.t !== topic || !d.server) return false;
+        done = true;
+        onData({ name: d.name || '', server: d.server, username: d.username || '', password: d.password || '' });
+        return true;
+      } catch (e) { return false; }   // not for us
     }
-    (function poll() {
-      if (done || !isAlive()) return;
-      if (Date.now() > until) { if (onExpire) onExpire(); return; }
-      xhr('GET', RELAY + topic + '/json?poll=1&since=' + since, null, function (t) {
-        if (t) handle(t);
-        setTimeout(poll, 3000);
-      });
-    })();
+    if (relay.kind === 'P') {
+      // wait on the address; the server answers the moment the phone posts (asked again when a wait runs out)
+      (function wait() {
+        if (done || !isAlive()) return;
+        if (Date.now() > until) { if (onExpire) onExpire(); return; }
+        var x = new XMLHttpRequest(), ended = false;
+        function next(ms) { if (ended) return; ended = true; setTimeout(wait, ms); }
+        x.open('GET', RELAY + topic, true);
+        x.timeout = 50000;
+        x.onload = function () { if (x.status >= 200 && x.status < 300 && take(x.responseText)) return; next(x.status === 200 ? 300 : 3000); };
+        x.ontimeout = function () { next(200); };
+        x.onerror = function () { next(4000); };
+        try { x.send(); } catch (e) { next(4000); }
+      })();
+    } else {
+      var handle = function (text) {
+        (text || '').split('\n').forEach(function (line) {
+          if (done || !line) return;
+          var ev; try { ev = JSON.parse(line); } catch (e) { return; }
+          if (ev.event !== 'message' || seen[ev.id]) return;
+          seen[ev.id] = 1;
+          if (take(ev.message)) xhr('POST', RELAY + topic, 'ack');   // lets the phone say "received"
+        });
+      };
+      (function poll() {
+        if (done || !isAlive()) return;
+        if (Date.now() > until) { if (onExpire) onExpire(); return; }
+        xhr('GET', RELAY + topic + '/json?poll=1&since=' + since, null, function (t) {
+          if (t) handle(t);
+          setTimeout(poll, 3000);
+        });
+      })();
+    }
     return { url: url, canvas: function (px) { return qrCanvas(url, px); } };
   }
 
