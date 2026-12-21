@@ -15,8 +15,9 @@ var Store = (function () {
   function set(k, v) {
     mem[k] = v;
     try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) { console.warn('storage full', e); }
+    if (typeof Backup !== 'undefined') Backup.touch(k);   // the copy outside the app's data follows (backup.js)
   }
-  function del(k) { mem[k] = undefined; try { localStorage.removeItem(P + k); } catch (e) {} }
+  function del(k) { mem[k] = undefined; try { localStorage.removeItem(P + k); } catch (e) {} if (typeof Backup !== 'undefined') Backup.touch(k); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   var DEFAULT_SETTINGS = {

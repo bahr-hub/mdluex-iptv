@@ -88,6 +88,7 @@ var I18N = (function () {
     'Continues to the next surah': 'سينتقل إلى السورة التالية', 'Stops at the end of the surah': 'سيتوقف عند نهاية السورة',
     'About this surah': 'عن هذه السورة', 'Word by word': 'كلمة بكلمة',
     'Could not open the stream. If it happens with every video, allow FFmpeg (ffmpeg.exe, beside the app) in the firewall or antivirus of this PC.': 'تعذّر فتح البث. إذا تكرّر ذلك مع كل فيديو فاسمح لـ FFmpeg (ملف ffmpeg.exe بجانب التطبيق) في جدار الحماية أو مضاد الفيروسات على هذا الكمبيوتر.',
+    'Your playlists and settings were restored from the copy on this TV': 'تمت استعادة قوائمك وإعداداتك من النسخة المحفوظة على هذا التلفزيون',
     'Continue to the next surah': 'الانتقال إلى السورة التالية', 'Text size': 'حجم الخط', 'Extra large': 'كبير جدًا', 'All surahs': 'كل السور',
     'Repeating this verse': 'جارٍ تكرار هذه الآية', 'Repeat off': 'تم إيقاف التكرار',
     'Could not load the Quran. Check the internet connection.': 'تعذّر تحميل القرآن. تحقق من الاتصال بالإنترنت.',
