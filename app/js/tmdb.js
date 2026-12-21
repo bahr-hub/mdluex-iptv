@@ -78,20 +78,124 @@ var Tmdb = (function () {
       return best ? best.id : 0;
     });
   }
-  function trailerOf(videos) {
-    var v = ((videos && videos.results) || []).filter(function (x) { return x.site === 'YouTube'; });
-    var t = v.filter(function (x) { return x.type === 'Trailer' && x.official; })[0] || v.filter(function (x) { return x.type === 'Trailer'; })[0] || v[0];
-    return t ? t.key : null;
+  /* ---------- the trailer: the real one, never a review of it ----------
+     TMDB lists a title's YouTube videos, typed by its users (Trailer, Teaser, Clip, Featurette...), and some are
+     typed wrong: reviews, reactions and "explained" videos came up as the trailer. So the choice goes step by step:
+       1. an official trailer whose name is not a review's;
+       2. another "Trailer", 3. a teaser: each only when YouTube's own title for it is not a review's either;
+       4. a video from a channel known for trailers (the studios, streaming services and trailer channels) whose
+          YouTube title says trailer or teaser and names this film (those channels post clips and scenes too);
+       5. last: a video whose YouTube title says trailer or teaser AND names this film. Otherwise no trailer at all,
+          which is better than a wrong one.
+     YouTube's title and channel come from its public oEmbed answer (kept a week); it also tells when a video was
+     removed. When it can't be asked (offline), TMDB's own name for the video is used for steps 2 and 3. */
+  var NOT_TRAILER = /\b(reviews?|reactions?|reacts?|reacting|explained|explain(s|ing)?|breakdown|recap|analysis|easter eggs?|theor(y|ies)|interviews?|behind[- ]the[- ]scenes|featurettes?|bloopers?|honest trailers?|pitch meeting|everything wrong|parody|spoof|fan[- ]?made|concept trailer|ai[- ]generated|predictions?|ranked|ranking|podcast|vlog|commentary|unboxing)\b|مراجع|ردة فعل|رد فعل|ردود فعل|تحليل|شرح|ملخص|نقد|تقييم|تسريب|توقعات/i;
+  var TRAILERISH = /\b(trailers?|teasers?)\b|إعلان|اعلان|تريلر|تريلير|برومو|برومو/i;
+  var KNOWN = ['movieclips', 'movieclips trailers', 'fandango movieclips', 'rotten tomatoes trailers', 'ign', 'filmselect trailer', 'kinocheck.com',
+    'kinocheck international', 'joblo movie trailers', 'trailers spotted', 'netflix', 'netflix mena', 'netflix india', 'prime video', 'amazon prime video',
+    'amazon mgm studios', 'mgm', 'disney', 'disney+', 'disney plus', 'walt disney studios', 'marvel entertainment', 'pixar', 'lucasfilm', 'star wars',
+    'warner bros.', 'warner bros. pictures', 'warner bros. entertainment', 'warner bros. uk & ireland', 'dc', 'sony pictures entertainment',
+    'sony pictures', 'sony pictures animation', 'universal pictures', 'universal pictures uk', 'paramount pictures', 'paramount+', '20th century studios',
+    'searchlight pictures', 'lionsgate movies', 'lionsgate', 'a24', 'neon', 'focus features', 'hbo', 'hbo max', 'max', 'apple tv', 'apple tv+',
+    'peacock', 'hulu', 'blumhouse', 'legendary', 'dreamworks', 'illumination', 'crunchyroll', 'shahid', 'mbc', 'mbc group', 'rotana', 'osn+',
+    'watch it', 'front row filmed entertainment', 'italia film'];
+  function knownChannel(author) {
+    var a = String(author || '').toLowerCase().trim();
+    if (!a || NOT_TRAILER.test(a)) return false;
+    return KNOWN.indexOf(a) >= 0 || /\b(trailers?|pictures|studios|films)$/.test(a);
+  }
+  var oe = {}, oeOrder = [];
+  function ytAbout(id) {   // -> { title, author } | { gone: true } | null (could not ask)
+    if (oe[id]) return oe[id];
+    var ck = 'yto:' + id;
+    function net() {
+      return fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))
+        .then(function (r) {
+          if (r.status === 401 || r.status === 403 || r.status === 404) return { gone: true };
+          if (!r.ok) return null;
+          return r.json().then(function (j) { return { title: j.title || '', author: j.author_name || '' }; });
+        })
+        .then(function (v) { if (v && typeof Cache !== 'undefined') Cache.setData(ck, v); return v; }, function () { return null; });
+    }
+    oe[id] = typeof Cache === 'undefined' ? net() : Cache.getData(ck).then(function (s) { return s && s.v && Date.now() - s.t < 7 * 864e5 ? s.v : net(); }, net);
+    oeOrder.push(id);
+    while (oeOrder.length > 200) delete oe[oeOrder.shift()];
+    return oe[id];
+  }
+  function ytKey(s) {
+    s = String(s || '').trim();
+    var m = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(s);
+    return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : null);
+  }
+  function usable(videos) {
+    return ((videos && videos.results) || []).some(function (x) { return x.site === 'YouTube' && (x.type === 'Trailer' || x.type === 'Teaser') && !NOT_TRAILER.test(x.name || ''); });
+  }
+  /* titles: the film's names (the provider's, TMDB's, the original one), to tell its trailer from another film's */
+  function pickTrailer(videos, titles) {
+    var all = ((videos && videos.results) || []).filter(function (x) { return x.site === 'YouTube' && x.key; });
+    var bad = function (x) { return NOT_TRAILER.test(x.name || ''); };
+    // (an official one named as a trailer first: TMDB also types promo spots as official trailers)
+    var off = all.filter(function (x) { return x.type === 'Trailer' && x.official && !bad(x); });
+    var a = off.filter(function (x) { return TRAILERISH.test(x.name || ''); })[0] || off[0];
+    if (a) return Promise.resolve(a.key);
+    // names compared loosely: no spaces, no leading Al / El, no doubled letters ("Al Mamar" is "El-Mamarr")
+    function loose(t) { return key(t).replace(/(^| )(al|el) /g, ' ').replace(/\s+/g, '').replace(/(.)\1+/g, '$1'); }
+    var names = (titles || []).map(loose).filter(function (k) { return k && k.length > 2; });
+    // a sequel's number written out, as trailers often do: "2" = "part 2" / "part II" / "II" / "الجزء الثاني"
+    var ROMAN = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'];
+    var ORD_AR = ['', 'الاول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع'];
+    names.slice().forEach(function (n) {
+      var m = /^(.{3,}?)([1-9])$/.exec(n); if (!m) return;
+      var b = m[1], d = +m[2];
+      names.push(b + 'part' + d, b + 'part' + ROMAN[d], b + ROMAN[d], b + 'الجزء' + ORD_AR[d].replace(/(.)\1+/g, '$1'), b + 'جزء' + d);
+    });
+    function aboutIt(t) { var k = loose(t); return names.some(function (n) { return k.indexOf(n) >= 0; }); }
+    var cands = [];
+    all.forEach(function (x) { if (x.type === 'Trailer' && !bad(x)) cands.push({ v: x, step: 'trailer' }); });
+    all.filter(function (x) { return x.type === 'Teaser' && !bad(x); })
+      .sort(function (p, q) { return (q.official ? 1 : 0) - (p.official ? 1 : 0); })
+      .forEach(function (x) { cands.push({ v: x, step: 'teaser' }); });
+    // the other videos: those whose name says trailer or teaser first (a trailer typed wrongly), then official ones
+    all.filter(function (x) { return x.type !== 'Trailer' && x.type !== 'Teaser' && !bad(x) && !/^(Bloopers|Behind the Scenes)$/.test(x.type); })
+      .map(function (x, i) { return { x: x, s: (TRAILERISH.test(x.name || '') ? 2 : 0) + (x.official ? 1 : 0), i: i }; })
+      .sort(function (p, q) { return q.s - p.s || p.i - q.i; })
+      .forEach(function (o) { cands.push({ v: o.x, step: 'other' }); });
+    cands = cands.slice(0, 12);
+    if (!cands.length) return Promise.resolve(null);
+    return Promise.all(cands.map(function (c) { return ytAbout(c.v.key); })).then(function (yt) {
+      function ok(i, mode) {
+        var y = yt[i], c = cands[i];
+        if (y && y.gone) return false;                           // removed or private on YouTube
+        if (y && NOT_TRAILER.test(y.title)) return false;        // YouTube's own title says review, reaction...
+        var t = y ? y.title : c.v.name, trailerOfIt = TRAILERISH.test(t) && (aboutIt(t) || aboutIt(c.v.name));
+        // a channel known for trailers also posts clips and scenes (of other films too): only its trailer of this film
+        if (mode === 'known') return !!(y && knownChannel(y.author)) && trailerOfIt;
+        if (mode === 'strict') return trailerOfIt;
+        return true;
+      }
+      function first(step, mode) {
+        for (var i = 0; i < cands.length; i++) if ((!step || cands[i].step === step) && ok(i, mode)) return cands[i].v.key;
+        return null;
+      }
+      return first('trailer') || first('teaser') || first(null, 'known') || first('other', 'strict') || null;
+    });
+  }
+  /* a trailer the provider gave that YouTube calls a review (or that was removed) is dropped, so TMDB's is used */
+  function checkProvided(info) {
+    var k = ytKey(info.youtube_trailer);
+    if (!k) return Promise.resolve();
+    return ytAbout(k).then(function (y) { if (y && (y.gone || NOT_TRAILER.test(y.title))) info.youtube_trailer = ''; });
   }
   function details(type, id) {
     var path = (type === 'movie' ? '/movie/' : '/tv/') + id;
     var full = get(path, { language: lang(), append_to_response: 'videos,credits', include_video_language: lang().slice(0, 2) + ',en,null' });
     // Arabic: the story and trailer may only exist in English
     return full.then(function (d) {
-      if (lang() === 'en-US' || (d.overview && trailerOf(d.videos))) return d;
+      if (lang() === 'en-US' || (d.overview && usable(d.videos))) return d;
       return get(path, { language: 'en-US', append_to_response: 'videos' }).then(function (en) {
         if (!d.overview) d.overview = en.overview;
-        if (!trailerOf(d.videos)) d.videos = en.videos;
+        // no real trailer among the Arabic videos: the English ones join the list (after the Arabic ones)
+        if (!usable(d.videos)) d.videos = { results: ((d.videos && d.videos.results) || []).concat((en.videos && en.videos.results) || []) };
         return d;
       }, function () { return d; });
     });
@@ -107,7 +211,7 @@ var Tmdb = (function () {
       rating: d.vote_average ? (Math.round(d.vote_average * 10) / 10) : '',
       cast: names(d.credits && d.credits.cast, 6),
       director: type === 'movie' ? names(crew.filter(function (c) { return c.job === 'Director'; }), 2) : names(d.created_by, 2),
-      youtube_trailer: trailerOf(d.videos) || '',
+      youtube_trailer: '',   // chosen apart (pickTrailer), it may need to ask YouTube
       backdrop_path: d.backdrop_path ? [IMG + 'w1280' + d.backdrop_path] : [],
       cover: d.poster_path ? IMG + 'w500' + d.poster_path : ''
     };
@@ -133,13 +237,19 @@ var Tmdb = (function () {
   /* the provider's info with every empty field filled from TMDB (never replacing what the provider gave) */
   function fill(type, item, info) {
     info = info || {};
-    if (!enabled() || !needs(info)) return Promise.resolve(info);
-    return idFor(type, { name: item.name, year: item.year || info.releasedate || info.releaseDate, tmdb: info.tmdb_id || info.tmdb || item.tmdb })
-      .then(function (id) { return id ? details(type, id) : null; })
-      .then(function (d) {
-        if (!d) return info;
-        var t = asInfo(type, d);
-        NEEDED.forEach(function (k) { if (k in t && empty(info[k]) && !empty(t[k])) info[k] = t[k]; });
+    return checkProvided(info).then(function () {
+      if (!enabled() || !needs(info)) return info;
+      return idFor(type, { name: item.name, year: item.year || info.releasedate || info.releaseDate, tmdb: info.tmdb_id || info.tmdb || item.tmdb })
+        .then(function (id) { return id ? details(type, id) : null; })
+        .then(function (d) {
+          if (!d) return info;
+          var t = asInfo(type, d);
+          return (empty(info.youtube_trailer) ? pickTrailer(d.videos, [item.name, d.title || d.name, d.original_title || d.original_name]) : Promise.resolve(null))
+            .then(function (k) { if (k) t.youtube_trailer = k; return t; }, function () { return t; });
+        })
+        .then(function (t) {
+          if (!t || t === info) return info;
+          NEEDED.forEach(function (k) { if (k in t && empty(info[k]) && !empty(t[k])) info[k] = t[k]; });
         // Arabic app: the story and the kinds in Arabic when TMDB has them (the provider's own Arabic text is kept)
         if (lang() === 'ar') {
           if (arabic(t.plot) && !arabic(info.plot)) info.plot = t.plot;
@@ -148,6 +258,7 @@ var Tmdb = (function () {
         if (!info.tmdb_id) info.tmdb_id = t.tmdb_id;
         return info;
       }, function () { return info; });
+    });
   }
 
   /* ---------- popular on the streaming services ---------- */
@@ -290,5 +401,14 @@ var Tmdb = (function () {
   }
 
   return { enabled: enabled, fill: fill, trending: trending, services: services, clean: clean,
-    people: people, personTitles: personTitles, searchPeople: searchPeople };
+    people: people, personTitles: personTitles, searchPeople: searchPeople,
+    _pick: pickTrailer,
+    // (for checking the trailer choice on a device: TMDB id -> the YouTube id chosen and every candidate)
+    _trailer: function (type, id) {
+      return details(type, id).then(function (d) {
+        return pickTrailer(d.videos, [d.title || d.name, d.original_title || d.original_name]).then(function (k) {
+          return { chosen: k, title: d.title || d.name, original: d.original_title || d.original_name, videos: ((d.videos && d.videos.results) || []).map(function (x) { return { type: x.type, official: !!x.official, name: x.name, key: x.key, site: x.site }; }) };
+        });
+      });
+    } };
 })();

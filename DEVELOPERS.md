@@ -31,7 +31,6 @@ Building, testing and releasing the app. For installing and using it, see the [R
 | `tools/sdb*.py` | Small Samsung TV developer-connection helpers |
 | `tools/fix_old_tv_css.py`, `bump_version.py` | Compatibility and cache-busting helpers |
 | `tools/screenshot.py` | Full-HD screenshots of the app (headless Edge) |
-| `iptv_check.py` | Check an IPTV server's account replies from a PC |
 
 ## Preview on a PC
 ```powershell
