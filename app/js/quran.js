@@ -1341,7 +1341,7 @@ var Quran = (function () {
   function suraTile(c) {
     var el = h("div", { class: "sura", data: { key: "sura:" + c.id } }, [
       // the number inside the mushaf's own verse-end ornament: the King Fahd font draws it around Arabic digits
-      h("div", { class: "no", text: Quran.arNum(c.id), "aria-label": String(c.id) }),
+      h("div", { class: "no", text: "\uFD3F" + Quran.arNum(c.id) + "\uFD3E", "aria-label": String(c.id) }),
       h("div", { class: "tx" }, [
         // the name in the mushaf's own surah-name calligraphy (one drawing per surah) once that font is in;
         // in plain letters until then, or if it cannot be loaded

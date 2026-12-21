@@ -1840,7 +1840,7 @@ html.platform-pc .q-read-body, html.platform-browser .q-read-body { padding: 0 1
 .quran-banner .qb-title { font-family: "Mushaf Hafs", "Amiri Quran", serif; font-size: 118px; line-height: 1.5; padding-bottom: 6px; }
 .sura .ar.cal { font-family: qfSurahNames, "Amiri Quran", serif; font-size: 64px; line-height: 1.05; padding: 2px 0 0; }
 
-/* the surah's number in the mushaf's own verse-end ornament, drawn by the King Fahd font around the digits */
-.sura .no { width: 78px; height: 78px; font-family: "Mushaf Hafs", "Amiri Quran", serif; font-size: 62px; font-weight: 400; line-height: 78px; color: #f6d2cc; direction: rtl; -webkit-margin-end: 14px; margin-inline-end: 14px; }
+/* the surah's number between the flowered brackets of the Amiri Quran font */
+.sura .no { width: auto; min-width: 84px; height: 78px; top: -15px; font-family: "Amiri Quran", serif; font-size: 38px; font-weight: 400; line-height: 78px; color: #f6d2cc; direction: rtl; white-space: nowrap; -webkit-margin-end: 12px; margin-inline-end: 12px; }
 .sura .no::before, .sura .no::after { display: none; }
 .sura.focused .no { color: #a8251d; }
