@@ -88,9 +88,17 @@
   function utf8(s) { var b = unescape(encodeURIComponent(s)), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
 
   /* the channel and key from the address; then wipe them from the address bar and history */
-  var m = /^#(mdlx-[a-z2-7]{20})\.([A-Za-z0-9_-]{43})$/.exec(location.hash || ''), topic, key;
+  // #room.key, and from newer TV apps a third part: the relay to send through
+  var m = /^#(mdlx-[a-z2-7]{20})\.([A-Za-z0-9_-]{43})(?:\.([A-Za-z0-9_-]{8,200}))?$/.exec(location.hash || ''), topic, key;
   if (m) {
     topic = m[1]; key = unb64(m[2]);
+    if (m[3]) {
+      try {
+        var rb = unb64(m[3]), ru = '';
+        for (var ri = 0; ri < rb.length; ri++) ru += String.fromCharCode(rb[ri]);
+        if (/^https:\/\/[a-z0-9.-]+(\/[a-z0-9._\/-]*)?\/$/i.test(ru)) RELAY = ru;
+      } catch (e) {}
+    }
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     $('noCode').classList.add('hide'); $('form').classList.remove('hide');
   }

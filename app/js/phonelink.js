@@ -6,7 +6,14 @@
    so the relay only ever sees scrambled bytes. Plain ES5 so it runs on 2018 Samsung and older LG TVs. */
 var PhoneLink = (function () {
   'use strict';
-  var RELAY = 'https://ntfy.sh/', PAGE = 'https://iptv.mdluex.com/add/';
+  var NTFY = 'https://ntfy.sh/', PAGE = 'https://iptv.mdluex.com/add/';
+  /* The relay: the app's own (its address comes from the app's key page, so it can move without a new version);
+     the public ntfy.sh only when none is known. The page on the phone is told which one through the QR code. */
+  function relayNow() {
+    var r = typeof Keys !== 'undefined' ? Keys.get('relay') : null;
+    if (r && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._\/-]*)?$/i.test(r)) return r.replace(/\/*$/, '/');
+    return NTFY;
+  }
 
   /* ---- ChaCha20 (RFC 8439). The same function is in landing/add/link.js ---- */
   function chacha20(key, nonce, counter, data) {
@@ -73,7 +80,9 @@ var PhoneLink = (function () {
   function start(onData, isAlive, onExpire) {
     var abc = 'abcdefghijklmnopqrstuvwxyz234567', rb = rand(20), topic = 'mdlx-';
     for (var i = 0; i < 20; i++) topic += abc[rb[i] & 31];
-    var key = rand(32), url = PAGE + '#' + topic + '.' + b64url(key);
+    var RELAY = relayNow(), relayBytes = new Uint8Array(RELAY.length);
+    for (var ri = 0; ri < RELAY.length; ri++) relayBytes[ri] = RELAY.charCodeAt(ri) & 255;
+    var key = rand(32), url = PAGE + '#' + topic + '.' + b64url(key) + (RELAY === NTFY ? '' : '.' + b64url(relayBytes));
     var since = Math.floor(Date.now() / 1000) - 10, until = Date.now() + 15 * 60000, seen = {}, done = false;
     function handle(text) {
       (text || '').split('\n').forEach(function (line) {
