@@ -1743,5 +1743,3 @@ html.touch .q-read-body, html.platform-pc .q-read-body, html.platform-browser .q
 .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-item { direction: inherit !important; }
 /* the surah banner's numbers, in the frame's red (the banner is drawn in the frame's own colours) */
 .mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact, .mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact * { color: #fffaf0 !important; text-shadow: none !important; }
-/* the tajweed page's surah heading: the app's own heading, in the page's width */
-.mushaf.tajweed-v4 .qcf-live-page .qcf-surah-heading-line .m-sura { width: 100%; box-sizing: border-box; font-size: 62px; height: 2.05em; margin: 0; font-family: "Mushaf Bold", "Amiri Quran", serif; }

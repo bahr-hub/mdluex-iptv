@@ -1446,8 +1446,7 @@ var Quran = (function () {
           banner.appendChild(order);
           banner.appendChild(title);
           banner.appendChild(details);
-          // the surah heading is the app's own (the same frame, medallions and name plate as the flowing text)
-          line.appendChild(suraFrame({ id: row.chapter, ar: surahInfo.ar, verses: surahInfo.verses }));
+          line.appendChild(banner);
         } else if (row.type === "bismillah") {
           pageEl._bismillahEls[row.chapter] = line;
           var firstVerse = (basmalaData.verses || []).filter(function (verse) {
