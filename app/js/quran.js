@@ -1919,7 +1919,9 @@ var Quran = (function () {
               language === "arabic" ? "التفسير" : "Tafsir";
             updateTafsirToggleLabel();
             tafsirStatus.textContent =
-              (language === "arabic" ? "الآية " : "Verse ") + verseKey;
+              language === "arabic"
+                ? "الآية " + String(verseNumber).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; })
+                : "Verse " + verseNumber;
             tafsirBody.textContent = T("Loading…");
 
             var pageInfo = pageOf[verseNumber];
