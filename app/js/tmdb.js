@@ -10,6 +10,9 @@ var Tmdb = (function () {
   function tkey() { return (typeof Keys !== 'undefined' && Keys.get('tmdb')) || ''; }
   // (asked for even before the key has arrived: get() waits for the key page, and fails quietly if it gives none)
   function enabled() { return typeof Keys !== 'undefined'; }
+  function lang() { return typeof I18N !== 'undefined' && I18N.lang === 'ar' ? 'ar' : 'en-US'; }
+
+  var mem = {}, memOrder = [], MEM_MAX = 80;   // the newest answers only (each can hold a whole cast list)
   function get(path, params) {
     if (!enabled()) return Promise.reject(new Error('TMDB is off'));
     if (!tkey()) return Keys.refresh().then(function () {
