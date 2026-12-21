@@ -4,8 +4,8 @@
      - for Quran.com (Quran Foundation) a short-lived access token. The secret that makes those tokens never leaves
        the key service (a scheduled job makes a fresh token every 20 minutes and publishes only the token).
    The page is read once at start and again when the token is about to run out; what it gave is kept on the device,
-   so a slow or missing page changes nothing: every feature then works as it does without keys (TMDB with the key
-   built into the app, the Quran through Quran.com's public API). */
+   so a slow or missing page changes nothing: every feature then works as it does without keys (the Quran through
+   Quran.com's public API; TMDB details with the key the page gave last, none on a first run without the page). */
 var Keys = (function () {
   var URL = 'https://mdluex.github.io/iptv-keys/keys.json';
   var LS = 'mdx-keys-v2', mem = null, job = null, lastTry = 0;
@@ -62,7 +62,7 @@ var Keys = (function () {
   /* a plain key by name ('tmdb'), from what the page gave last; null when it never gave one */
   function get(name) { var v = saved(); return (v && typeof v[name] === 'string' && v[name]) || null; }
 
-  setTimeout(function () { load(); }, 3000);   // at start, quietly
+  load();   // at start: TMDB details wait for it the first time the app runs
 
   return { qf: qf, get: get, refresh: load };
 })();

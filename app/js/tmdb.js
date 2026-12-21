@@ -1,20 +1,21 @@
 /* TMDB (themoviedb.org): details the provider leaves out, and what is popular on the streaming services.
    - fill(): a movie or series without a story, picture, trailer, rating, cast… gets them from TMDB
    - trending(): the titles popular on Netflix, Apple TV+, Prime Video… that are in the viewer's own playlist
-   Answers are kept on the device (Cache) for 12 hours. Without a key (TMDB_KEY) all of it stays off. */
+   Answers are kept on the device (Cache) for 12 hours. The key is not written here: it comes from the app's key page
+   (keys.js) and is kept on the device; until the page has answered once, TMDB details simply wait. */
 var Tmdb = (function () {
-  var TMDB_KEY = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIyYzViMmYwZmE2N2ViNjJjNjU3NDUyY2U5ZTkyMDEwZiIsIm5iZiI6MTc5NjQxMjc1My4yOTcsInN1YiI6IjZiMTMxNTUxYWVjOWZkMDgzMThjMThhZSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.pHLVgFG1C7SB0etzbY8Z2cC-YgbChbexOtUmr1JEWG0';   // read-only   // the app's TMDB key: a v3 "API key", or a v4 "API read access token" (starts with eyJ)
   var API = 'https://api.themoviedb.org/3', IMG = 'https://image.tmdb.org/t/p/';
   var KEEP = 12 * 3600e3;
 
-  // (the key from the app's key page when it gave one, so it can be changed without a new version; else the built-in one)
-  function tkey() { return (typeof Keys !== 'undefined' && Keys.get('tmdb')) || TMDB_KEY; }
-  function enabled() { return !!tkey(); }
-  function lang() { return typeof I18N !== 'undefined' && I18N.lang === 'ar' ? 'ar' : 'en-US'; }
-
-  var mem = {}, memOrder = [], MEM_MAX = 80;   // the newest answers only (each can hold a whole cast list)
+  function tkey() { return (typeof Keys !== 'undefined' && Keys.get('tmdb')) || ''; }
+  // (asked for even before the key has arrived: get() waits for the key page, and fails quietly if it gives none)
+  function enabled() { return typeof Keys !== 'undefined'; }
   function get(path, params) {
     if (!enabled()) return Promise.reject(new Error('TMDB is off'));
+    if (!tkey()) return Keys.refresh().then(function () {
+      if (!tkey()) throw new Error('TMDB has no key yet');
+      return get(path, params);
+    });
     var q = [];
     for (var k in params || {}) if (params[k] != null && params[k] !== '') q.push(k + '=' + encodeURIComponent(params[k]));
     var KEY = tkey(), bearer = /^eyJ/.test(KEY);
