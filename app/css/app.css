@@ -1839,3 +1839,8 @@ html.platform-pc .q-read-body, html.platform-browser .q-read-body { padding: 0 1
 /* the surah list: names in the mushaf's surah-name calligraphy, the title in the King Fahd mushaf font */
 .quran-banner .qb-title { font-family: "Mushaf Hafs", "Amiri Quran", serif; font-size: 118px; line-height: 1.5; padding-bottom: 6px; }
 .sura .ar.cal { font-family: qfSurahNames, "Amiri Quran", serif; font-size: 64px; line-height: 1.05; padding: 2px 0 0; }
+
+/* the surah's number sits in the mushaf's verse-end rosette (the same drawing that closes each verse in the reader) */
+.sura .no { width: 66px; height: 66px; background: url(../images/q-ayah.svg) center / contain no-repeat; color: #7b1a14; font-size: 20px; -webkit-margin-end: 18px; margin-inline-end: 18px; }
+.sura .no::before, .sura .no::after { display: none; }
+.sura.focused .no { color: #7b1a14; }
