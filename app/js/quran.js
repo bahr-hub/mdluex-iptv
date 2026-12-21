@@ -15,10 +15,13 @@ var Quran = (function () {
     var K = typeof Keys !== "undefined" ? Keys : null;
     if (!K || Date.now() < qfOffUntil) return getJSON(API + path, ms);
     return K.qf().then(function (q) {
-      if (!q) return getJSON(API + path, ms);
+      // a pre-production client reads Quran Foundation's test copy (other tafsir and mushaf numbers, no promise that
+      // the text is the released one): the Quran is read from it only with a production client
+      if (!q || /prelive/.test(q.api || "")) return getJSON(API + path, ms);
       return getJSON((q.api || "https://apis.quran.foundation/content/api/v4") + path, ms, { "x-auth-token": q.token, "x-client-id": q.clientId })
-        .then(null, function () {
-          qfOffUntil = Date.now() + 10 * 60000;   // refused or unreachable: the public API for the next 10 minutes
+        .then(null, function (e) {
+          // (one thing it does not have is only that request's matter)
+          if (!/HTTP 40[04]/.test(String(e && e.message))) qfOffUntil = Date.now() + 10 * 60000;   // refused or unreachable: the public API for the next 10 minutes
           return getJSON(API + path, ms);
         });
     }, function () { return getJSON(API + path, ms); });
