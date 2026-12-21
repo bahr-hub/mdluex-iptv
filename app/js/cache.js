@@ -223,8 +223,11 @@ var Cache = (function () {
           var e = entries[i], im = e.target;
           // a card taken off the page (another category opened): stop watching it, so it can be freed
           if (!document.documentElement.contains(im)) { io.unobserve(im); forget(im); continue; }
-          im._mdxNear = e.isIntersecting;
-          if (e.isIntersecting) { im._mdxSeen = ++tick; lazyLoad(im); }
+          // Samsung 2018 (Tizen 4, Chrome 56) has the observer but not isIntersecting (Chrome 58): its entries say
+          // undefined, and no poster ever loaded there (github issue #8). The ratio tells the same thing.
+          var near = typeof e.isIntersecting === 'boolean' ? e.isIntersecting : e.intersectionRatio > 0;
+          im._mdxNear = near;
+          if (near) { im._mdxSeen = ++tick; lazyLoad(im); }
           else if (im._mdxCancel) { im._mdxCancel(); im._mdxCancel = null; im._mdxOn = false; }   // passed before it came: not fetched
         }
       }, { rootMargin: '2000px 2000px' });
