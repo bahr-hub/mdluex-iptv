@@ -988,10 +988,38 @@ var Quran = (function () {
   /* Tajweed can be drawn two ways. The printed page with its colours inside the letters needs a colour font that
      only newer engines draw (Chrome 98 and later: phones, Windows, TVs from about 2024). Every older TV colours
      the letters of the flowing text instead, from Quran.com's marked-up verses, and keeps its word highlighting. */
+  /* The printed tajweed page is drawn with Quran.com's colour fonts (layered glyphs, COLR version 0), which TV
+     engines draw from about 2019 on. Whether this engine really draws them in colour is tried once, on a hidden
+     canvas with the first page's font, and remembered: where it does not, the letters of the mushaf text font are
+     coloured instead. */
+  var colourKnown = null, colourJob = null;
+  try { var cs0 = localStorage.getItem("mdx-colourfont"); if (cs0 === "1" || cs0 === "0") colourKnown = cs0 === "1"; } catch (e) {}
   function colourPages() {
-    try { if (window.CSS && CSS.supports && CSS.supports("font-tech(color-COLRv1)")) return true; } catch (e) {}
+    if (colourKnown !== null) return colourKnown;
     var m = /Chrome\/(\d+)/.exec(navigator.userAgent);
-    return !!m && +m[1] >= 98 && typeof FontFace !== "undefined";
+    return !!m && +m[1] >= 71 && typeof FontFace !== "undefined";
+  }
+  function colourTest() {
+    if (colourKnown !== null) return Promise.resolve(colourKnown);
+    if (colourJob) return colourJob;
+    colourJob = Promise.all([tajweedFontFace(1), tajweedPageData(1)]).then(function (r) {
+      document.fonts.add(r[0]);
+      var txt = "";
+      ((r[1].verses || [])[1] || (r[1].verses || [])[0] || { words: [] }).words.forEach(function (w) { txt += w.code_v2 || ""; });
+      var c = document.createElement("canvas"); c.width = 600; c.height = 120;
+      var g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 600, 120); g.fillStyle = "#000";
+      g.font = "64px " + r[0].family; g.textBaseline = "middle"; g.fillText(txt.slice(0, 8), 8, 60);
+      var px = g.getImageData(0, 0, 600, 120).data, ink = 0, col = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        var R = px[i], G = px[i + 1], B = px[i + 2];
+        if (R < 200 || G < 200 || B < 200) { ink++; if (Math.abs(R - G) > 40 || Math.abs(G - B) > 40 || Math.abs(R - B) > 40) col++; }
+      }
+      colourKnown = ink > 200 && col > 40;
+      try { localStorage.setItem("mdx-colourfont", colourKnown ? "1" : "0"); } catch (e) {}
+      return colourKnown;
+    }).then(null, function () { colourJob = null; return false; });   // no font or no network: not decided, the text font this time
+    return colourJob;
   }
   /* "…<tajweed class=ghunnah>نّ</tajweed>…" -> one entry per word, each a list of { t: text, c: rule or "" }.
      Pause marks join the word before them and ۞ the word after it, exactly as the plain text is split (buildVerse),
@@ -1160,7 +1188,7 @@ var Quran = (function () {
     allReciters: allReciters,
     tajweedTexts: tajweedTexts,
     appendTajweedMarkup: appendTajweedMarkup,
-    colourPages: colourPages,
+    colourPages: colourPages, colourTest: colourTest,
     tajweedWords: tajweedWords, hafsTokens: hafsTokens, hafsColoured: hafsColoured, _joinParts: joinParts,
     tajweedFontFace: tajweedFontFace,
     tajweedPageData: tajweedPageData,
@@ -1539,7 +1567,7 @@ var Quran = (function () {
           banner.appendChild(order);
           banner.appendChild(title);
           banner.appendChild(details);
-          line.appendChild(banner);
+          line.appendChild(surahBanner({ id: row.chapter, place: surahInfo.place, verses: surahInfo.verses }));
         } else if (row.type === "bismillah") {
           pageEl._bismillahEls[row.chapter] = line;
           var firstVerse = (basmalaData.verses || []).filter(function (verse) {
@@ -1634,13 +1662,14 @@ var Quran = (function () {
     title: "",
     nav: "quran",
     leave: function () {
+      this._run = (this._run || 0) + 1;   // a surah still loading must not start once the screen is left
       Quran.stop();
       document.getElementById("app-root").classList.remove("immersive");
       if (window.Preview) Preview.suspend(false);
       if (this._cleanup) this._cleanup();
     },
     render: function (main, params) {
-      var self = this;
+      var self = this, run = (self._run = (self._run || 0) + 1);
       if (window.Preview) Preview.suspend(true); // nothing else may play while the Quran is recited
       document.getElementById("app-root").classList.add("immersive");
       var root = h("div", { class: "mushaf" });
@@ -1673,11 +1702,12 @@ var Quran = (function () {
         prefs = Quran.prefs(),
         rec = null;
       // tajweed: the printed colour page where the engine can draw it, coloured letters in the flowing text elsewhere
-      var tajweedPages = !!prefs.tajweed && Quran.colourPages(),
-        tajweedFlow = !!prefs.tajweed && !tajweedPages;
+      var tajweedPages = false, tajweedFlow = false;   // decided below, once the colour-font trial has answered
 
       root.classList.add("preparing"); // hidden until text, fonts and decorations are all ready
-      return Promise.all([
+      return (prefs.tajweed ? Quran.colourTest() : Promise.resolve(false)).then(function (colourOk) {
+        tajweedPages = !!prefs.tajweed && colourOk; tajweedFlow = !!prefs.tajweed && !colourOk;
+        return Promise.all([
         Quran.chapters(),
         Quran.verses(ch).then(function (vs) {
           return Quran.mushafFonts(vs, params.ayah).then(function (f) {
@@ -1713,8 +1743,9 @@ var Quran = (function () {
               }
             ).then(null, function () { return null; })
           : Promise.resolve(null),
-      ])
+      ]); })
         .then(function (r) {
+          if (self._run !== run) return;   // left (Back) or redrawn while it was loading
           rec = Quran.reciter();
           var tajweedByVerse = r[4], nameFont = r[5], hafsByVerse = tajweedByVerse ? r[6] : null;
           var tajweedPage = r[7],
@@ -1915,7 +1946,7 @@ var Quran = (function () {
           var tafsirPanel = null;
           var tafsirTitle = null;
           var tafsirStatus = null;
-          var tafsirBody = null;
+          var tafsirBody = null, tafsirClip = null, tafsirMore = null, tafsirStep = 0, tafsirPages = 1, tafsirAt = 0;
           var tafsirRequestId = 0;
 
           {
@@ -1942,7 +1973,12 @@ var Quran = (function () {
             tafsirHeader.appendChild(tafsirTitle);
             tafsirPanel.appendChild(tafsirHeader);
             tafsirPanel.appendChild(tafsirStatus);
-            tafsirPanel.appendChild(tafsirBody);
+            // a long tafsir is read in pages inside its frame: CH ▲▼ on a remote (Page Up / Down on a keyboard),
+            // a finger or the wheel elsewhere; the foot of the frame says which page it is
+            tafsirClip = h("div", { class: "qcf-tafsir-clip" }, [tafsirBody]);
+            tafsirMore = h("div", { class: "qcf-tafsir-more" });
+            tafsirPanel.appendChild(tafsirClip);
+            tafsirPanel.appendChild(tafsirMore);
 
             // the colour guide on the page (Options turns it off)
             var tajweedLegend = h("section", {
@@ -2004,14 +2040,35 @@ var Quran = (function () {
           /* the tafsir is drawn as large as its frame allows: a short one in big letters, a long one smaller
              (down to a size still read from the sofa; what is longer than that fades out, the whole text is in Options) */
           function fitTafsir() {
-            if (!tafsirBody || !tafsirPanel || !document.documentElement.contains(tafsirPanel)) return;
-            var sizes = [34, 31, 28, 26, 24];
+            if (!tafsirBody || !tafsirClip || !document.documentElement.contains(tafsirPanel)) return;
+            var room = tafsirPanel.clientHeight - tafsirClip.offsetTop - 62;   // the foot keeps a line for the page count
+            if (room < 60) return;
+            tafsirClip.style.height = room + "px";
+            var sizes = [34, 31, 28, 26, 24], size = 24;
             for (var i = 0; i < sizes.length; i++) {
-              tafsirBody.style.setProperty("font-size", sizes[i] + "px", "important");
-              var room = tafsirPanel.getBoundingClientRect(), box = tafsirBody.getBoundingClientRect();
-              if (box.bottom <= room.bottom - room.height * 0.04) break;
+              size = sizes[i];
+              tafsirBody.style.setProperty("font-size", size + "px", "important");
+              if (tafsirBody.offsetHeight <= room) break;
             }
+            // whole lines only, and each page repeats the last line of the one before
+            var lineH = parseFloat(getComputedStyle(tafsirBody).lineHeight) || size * 1.9;
+            var shown = Math.max(1, Math.floor(room / lineH)) * lineH;
+            if (tafsirBody.offsetHeight > room) tafsirClip.style.height = shown + "px";
+            tafsirStep = Math.max(lineH, shown - lineH);
+            var far = tafsirClip.scrollHeight - tafsirClip.clientHeight;   // how far it can really move
+            tafsirPages = far <= 2 ? 1 : Math.ceil(far / tafsirStep - 0.05) + 1;
+            tafsirTo(0);
           }
+          function tafsirTo(n) {
+            if (!tafsirClip) return false;
+            tafsirAt = Math.max(0, Math.min(tafsirPages - 1, n));
+            tafsirClip.scrollTop = Math.round(tafsirAt * tafsirStep);
+            var ar = Quran.prefs().tafsirLanguage !== "english";
+            function num(v) { return ar ? arDigits(v) : String(v); }
+            tafsirMore.textContent = tafsirPages > 1 ? num(tafsirAt + 1) + " / " + num(tafsirPages) + (Platform.touch ? "" : "   CH \u25B2\u25BC") : "";
+            return tafsirPages > 1;
+          }
+          self._tafsirPage = function (d) { return tafsirTo(tafsirAt + d); };
           self._prefs = prefs;
           self._tafsirAgain = function () { if (curAyah > 0) updateTafsir(curAyah); };
           function updateTafsir(verseNumber) {
@@ -2043,6 +2100,7 @@ var Quran = (function () {
                 ? "الآية " + String(verseNumber).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; })
                 : "Verse " + verseNumber;
             tafsirBody.textContent = T("Loading…");
+            fitTafsir();
 
             var pageInfo = pageOf[verseNumber];
             var pageNumber = pageInfo && pageInfo.page;
@@ -2791,6 +2849,7 @@ var Quran = (function () {
           showBar(6000);
           Quran.recitation(rec.id, ch)
             .then(function (t) {
+              if (self._run !== run) return;   // the screen was left while the recitation was being fetched
               timing = t;
               var sv =
                 params.ayah &&
@@ -2847,6 +2906,11 @@ var Quran = (function () {
       this._showBar();
       if (c === K.ENTER || c === K.PLAYPAUSE || c === K.PLAY || c === K.PAUSE) {
         this._toggle();
+        return true;
+      }
+      // CH ▲▼ (Page Up / Down): the pages of a long tafsir beside the text
+      if (c === K.CHUP || c === K.CHDN) {
+        if (this._tafsirPage) this._tafsirPage(c === K.CHDN ? 1 : -1);
         return true;
       }
       if (c === K.UP || c === K.DOWN) {
