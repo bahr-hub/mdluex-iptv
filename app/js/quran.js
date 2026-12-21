@@ -2219,12 +2219,8 @@ var Quran = (function () {
 
             while (hlBack.firstChild) hlBack.removeChild(hlBack.firstChild);
             if (!el) return;
-            // one unbroken band: each line's piece is as tall as the line itself, so the pieces of a verse that runs
-            // over several lines meet
-            var pitch = 0; try { pitch = lineH() || 0; } catch (e) {}
             relRects(el).forEach(function (r) {
               if (r.w < 1) return;
-              if (pitch > r.h * 0.6 && pitch < r.h * 2) { r.y -= (pitch - r.h) / 2; r.h = pitch; }
               hlBack.appendChild(
                 h("div", {
                   class: "hla",
