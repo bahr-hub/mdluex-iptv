@@ -1772,3 +1772,9 @@ html.touch .q-read-body, html.platform-pc .q-read-body, html.platform-browser .q
 .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-item { padding: 3px 4px !important; font-size: 21px !important; font-weight: 700 !important; border-top: 1px solid rgba(168,37,29,.22) !important; }
 .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-header + .qcf-tajweed-legend-item { border-top: 0 !important; }
 .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-swatch { width: 22px !important; height: 22px !important; border: 3px solid #fffaf0 !important; box-shadow: 0 0 0 1px #a8251d; -webkit-margin-end: 16px !important; margin-inline-end: 16px !important; }
+
+/* beside the page: the page's own light paper behind everything, not the dark red (soft shadows to suit) */
+.mushaf.with-side { background: #fcf8dc; }
+.mushaf.with-side .mpaper { box-shadow: 0 0 0 7px #fffaf0, 0 0 0 9px #a8251d, 0 10px 28px rgba(123,26,20,.22); }
+.mushaf.tajweed-v4.with-side .q-side > .qcf-tafsir-panel, .mushaf.tajweed-v4.with-side .q-side > .qcf-tajweed-legend { box-shadow: 0 0 0 4px #fffaf0, 0 0 0 6px #a8251d, 0 10px 28px rgba(123,26,20,.22) !important; }
+.mushaf.with-side .q-loader .lbl { color: #7b1a14; }
