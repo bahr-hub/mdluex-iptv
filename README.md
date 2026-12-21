@@ -223,8 +223,10 @@ The bottom of the screen always shows which buttons do what on the screen you're
 - **Your own YouTube channels** — in **YouTube Channels**, choose **Add channel** and search by name, @handle or link.
   Their latest videos show on Home too. (Mdluex Industries always stays.)
 - **Quran** — choose a surah and a reciter, and listen while you read: the page looks like a printed mushaf and the
-  verse and the word being recited light up as you listen. 12 famous reciters, repeat a verse, continue to the next
-  surah, and it remembers where you stopped. ▲▼ move between verses, ◀▶ between surahs.
+  verse and the word being recited light up as you listen. More than 180 reciters, 21 of them timed word by word,
+  repeat a verse, continue to the next surah, and it remembers where you stopped. In **Options** (Info, or hold OK)
+  you can turn on the **tajweed colours** with their colour guide, and the **tafsir** beside the page in eight
+  languages. ▲▼ move between verses, ◀▶ between surahs, CH ▲▼ turn the tafsir's pages.
 - **Android phones** — a bigger layout made for the phone screen, and touch everywhere: scroll with your finger,
   tap to open, long-press for options, drag the timeline to seek, swipe in the Quran, and in Live TV the first tap
   previews a channel and the second plays it.
@@ -348,7 +350,7 @@ Want to use it commercially? **Contact me first** at **[hello@mdluex.com](mailto
 ## Thanks
 
 - [@Kerolosashraf7](https://github.com/Kerolosashraf7): older LG TVs, the LG live preview, episode controls.
-- [@bahr-hub](https://github.com/bahr-hub): the Quran's tajweed colours, tafsir and more reciters.
+- [Abdelrahman Ahmed Ismail](https://www.facebook.com/1080604380/) ([@bahr-hub](https://github.com/bahr-hub)): the Quran's tajweed colours, tafsir and more reciters.
 
 ## Author
 **Mahmoud Salah** — website **[www.mdluex.com](https://www.mdluex.com)** · support & business **[hello@mdluex.com](mailto:hello@mdluex.com)** · [Mdluex Industries on YouTube](https://www.youtube.com/@Mdlu3x)

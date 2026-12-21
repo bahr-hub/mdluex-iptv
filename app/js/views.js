@@ -2059,7 +2059,7 @@
       s.appendChild(setRow('Donate', 'Patreon · InstaPay', donate, 'on'));
       s.appendChild(setRow('Subscribe to Mdluex Industries on YouTube', '', function () { subscribe({ id: Channel.CHANNEL_ID, name: 'Mdluex Industries' }, null); }));
       s.appendChild(setRow('About', T('Mdluex IPTV {0} · by Mdluex Industries', Platform.version), function () {}));
-      s.appendChild(setRow('Thanks', 'Quran tajweed and tafsir by bahr-hub', function () {}));
+      s.appendChild(setRow('Thanks', 'Quran tajweed and tafsir by Abdelrahman Ahmed Ismail', function () {}));
       s.appendChild(setRow('Website', 'www.mdluex.com', function () {}));
       s.appendChild(setRow('Support & commercial use', 'hello@mdluex.com', function () {}));
       s.appendChild(setRow('Legal notice', T('Only a player – no content included'), legalWindow));

@@ -1,6 +1,6 @@
 /* Quran reader: Quran.com supplies the text, pages, tajweed and tafsir; MP3Quran supplies reciters and audio.
    Tajweed colours, tafsir, the surah banners, reciter search and the MP3Quran v4 reciters are the work of
-   bahr-hub (github.com/bahr-hub/mdluex-iptv), merged here. */
+   Abdelrahman Ahmed Ismail (github.com/bahr-hub/mdluex-iptv), merged here. */
 var Quran = (function () {
   /* ---------- where the Quran data comes from ----------
      Quran.com has two doors to the same data (the same paths under both):
@@ -1470,7 +1470,7 @@ var Quran = (function () {
       h("b", { text: Quran.arNum(n) }),
     ]);
   }
-  /* bahr-hub's surah banner (name drawn by the surah-name font, order and verse count in the two medallions) */
+  /* Abdelrahman Ahmed Ismail's surah banner (name drawn by the surah-name font, order and verse count in the two medallions) */
   function arDigits(v) { return String(v).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
   function surahBanner(c) {
     return h("div", { class: "q-banner" }, [

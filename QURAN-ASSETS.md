@@ -152,5 +152,5 @@ where لوما / مالي are joined); those use `/verses/by_key` with `text_qpc
 ## 8. Credits
 
 The tajweed page view (colour fonts, surah banners, colour guide), the tafsir panel and the MP3Quran reciters with
-timings were contributed by [@bahr-hub](https://github.com/bahr-hub). In the app they read Quran.com's API directly
+timings were contributed by [Abdelrahman Ahmed Ismail](https://www.facebook.com/1080604380/) ([@bahr-hub](https://github.com/bahr-hub)). In the app they read Quran.com's API directly
 (the Quran Foundation API with a short-lived token from the app's key page when there is one, the public API otherwise).
