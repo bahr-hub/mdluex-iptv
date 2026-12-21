@@ -1786,7 +1786,7 @@ html.touch .q-read-body, html.platform-pc .q-read-body, html.platform-browser .q
 /* the surah banner in the flowing text (sized from its own font-size, set to the page's width) */
 .q-banner { position: relative; height: 0; padding-top: 11.78%; margin: .1em 0 .25em; direction: rtl; line-height: 1; background: url(../images/surah-banner.svg) center / 100% 100% no-repeat; }
 .q-banner .qb-title { position: absolute; top: 0; bottom: 0; left: 28%; width: 44%; display: flex; align-items: center; justify-content: center; white-space: nowrap; color: #111; }
-.q-banner .qb-name { font-family: qfSurahNames, serif; font-size: 1.05em; line-height: 1; }
+.q-banner .qb-name { font-family: qfSurahNames, serif; font-size: 1.45em; line-height: 1; }
 .q-banner .qb-place { font-family: "Mushaf Bold", "Amiri Quran", serif; font-size: .3em; margin: .9em .35em 0 0; }
 .q-banner .qb-fact { position: absolute; top: 0; bottom: 0; width: 9%; margin-left: -4.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fffaf0; white-space: nowrap; }
 .q-banner .qb-order { left: 80%; } .q-banner .qb-count { left: 20%; }
