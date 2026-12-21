@@ -21,7 +21,7 @@ Local previews (not in git, `dist/` is ignored):
 | Text on Tizen 3 and older, and LG webOS | Bundled KFGQPC HAFS Uthmanic Script 2.2 (`app/fonts/UthmanicHafs_V22.woff2`, "Mushaf Hafs" in `app/css/app.css`) with the `qpc_hafs` text; it draws the verse rosettes itself. Scheherazade New ("Mushaf Bold") stays as the next font in line | KFGQPC licence (`app/fonts/KFGQPC-LICENSE.txt`); Scheherazade: OFL |
 | Titles in the surah list and banner | Bundled Amiri Quran (`app/fonts/amiri-quran.woff2`) | SIL OFL 1.1 |
 | Frame, rope border, surah cartouche, medals, top bar, verse-end and ayah marks | Our own SVGs in `app/images/`: `q-frame`, `q-rope`, `q-cart`, `q-medal`, `q-bar`, `q-end`, `q-ayah` | drawn for this app, no outside licence |
-| Word-by-word recitations (14 reciters) | Quran.com `/chapter_recitations/{id}/{surah}?segments=true`; audio on `download.quranicaudio.com` | Quran Foundation terms |
+| Word-by-word recitations | Quran.com `/chapter_recitations/{id}/{surah}?segments=true`; audio on `download.quranicaudio.com`. Muhammad Jibreel uses the matched MP3Quran v4 recording and `/word-timings` endpoint | Quran Foundation terms for Quran.com sources; no licence stated by the MP3Quran API |
 | Verse-by-verse recitations (92) and recitations without highlighting (132), all Hafs; a recording that is also one of the 14 Quran.com reciters is listed once, as word by word | mp3quran.net API v3: `/ayat_timing/reads`, `/ayat_timing?surah=&read=`, `/reciters?language=eng\|ar`; audio `cdn.mp3quran.net/audio/<reciter>/<rN>/NNN.mp3` | no licence stated; free public API with open CORS |
 
 Which TVs get which text: `oldTvEngine()` in `app/js/quran.js`. LG webOS always uses the bundled font (the QPC glyphs
@@ -148,3 +148,9 @@ where لوما / مالي are joined); those use `/verses/by_key` with `text_qpc
 - **King Fahd Complex fonts** (QPC, KFGQPC Hafs): free use and distribution of the unmodified font; no sale,
   no modification.
 - **SIL OFL**: bundle freely with `OFL.txt`; a changed or subset font must drop a Reserved Font Name if it has one.
+
+## 8. Credits
+
+The tajweed page view (colour fonts, surah banners, colour guide), the tafsir panel and the MP3Quran reciters with
+timings were contributed by [@bahr-hub](https://github.com/bahr-hub). In the app they read Quran.com's API directly
+(the Quran Foundation API with a short-lived token from the app's key page when there is one, the public API otherwise).

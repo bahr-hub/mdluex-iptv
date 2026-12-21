@@ -339,6 +339,11 @@ IP الحالي للشاشة وكلمة المرور (Passphrase) بشكل صح�
 
 تريد استخدامه تجاريًا؟ **تواصل معي أولًا** على **[hello@mdluex.com](mailto:hello@mdluex.com)**.
 
+## شكر وتقدير
+
+- [@Kerolosashraf7](https://github.com/Kerolosashraf7): دعم تلفزيونات LG القديمة، ومعاينة القنوات على LG، وأزرار الحلقات.
+- [@bahr-hub](https://github.com/bahr-hub): ألوان التجويد والتفسير وقرّاء أكثر في القرآن.
+
 ## المطوّر
 **محمود صلاح** — الموقع الرسمي **[www.mdluex.com](https://www.mdluex.com)** · الدعم والاستخدام التجاري **[hello@mdluex.com](mailto:hello@mdluex.com)** · [Mdluex Industries على يوتيوب](https://www.youtube.com/@Mdlu3x)
 

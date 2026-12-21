@@ -7,7 +7,9 @@ var Tmdb = (function () {
   var API = 'https://api.themoviedb.org/3', IMG = 'https://image.tmdb.org/t/p/';
   var KEEP = 12 * 3600e3;
 
-  function enabled() { return !!TMDB_KEY; }
+  // (the key from the app's key page when it gave one, so it can be changed without a new version; else the built-in one)
+  function tkey() { return (typeof Keys !== 'undefined' && Keys.get('tmdb')) || TMDB_KEY; }
+  function enabled() { return !!tkey(); }
   function lang() { return typeof I18N !== 'undefined' && I18N.lang === 'ar' ? 'ar' : 'en-US'; }
 
   var mem = {}, memOrder = [], MEM_MAX = 80;   // the newest answers only (each can hold a whole cast list)
@@ -15,13 +17,13 @@ var Tmdb = (function () {
     if (!enabled()) return Promise.reject(new Error('TMDB is off'));
     var q = [];
     for (var k in params || {}) if (params[k] != null && params[k] !== '') q.push(k + '=' + encodeURIComponent(params[k]));
-    var bearer = /^eyJ/.test(TMDB_KEY);
-    if (!bearer) q.push('api_key=' + TMDB_KEY);
+    var KEY = tkey(), bearer = /^eyJ/.test(KEY);
+    if (!bearer) q.push('api_key=' + KEY);
     var url = API + path + (q.length ? '?' + q.join('&') : '');
     var ck = 'tmdb:' + path + '?' + q.filter(function (x) { return x.indexOf('api_key=') !== 0; }).join('&');
     if (mem[ck]) return mem[ck];
     function net() {
-      return fetch(url, bearer ? { headers: { Authorization: 'Bearer ' + TMDB_KEY } } : undefined)
+      return fetch(url, bearer ? { headers: { Authorization: 'Bearer ' + KEY } } : undefined)
         .then(function (r) { if (!r.ok) throw new Error('TMDB ' + r.status); return r.json(); })
         .then(function (d) { if (typeof Cache !== 'undefined') Cache.setData(ck, d); return d; });
     }

@@ -110,6 +110,9 @@ Tested and working on a 2021 Samsung TV (Tizen 6.0, Chrome 76 engine) and on a r
 a real Fire TV. Older engines lack some CSS (`inset`, flex `gap`); the app includes fallbacks.
 
 ## Thanks
+- **[@bahr-hub](https://github.com/bahr-hub)** — the Quran's tajweed and tafsir: the coloured tajweed page view with its
+  surah banners and colour guide, the tafsir panel with Arabic and English editions, the MP3Quran reciters with
+  verse and word timings, and the search in the reciter list.
 - **[@Kerolosashraf7](https://github.com/Kerolosashraf7)** — support for older LG TVs, the LG live-channel preview, more
   reliable movie/series streams (issue #1), and the previous/next episode buttons, episode list and resume between
   episodes (issue #3). Tested on a real LG TV.

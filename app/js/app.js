@@ -197,14 +197,43 @@ var App = (function () {
       modal(function (box, m) {
         box.appendChild(h('h2', { text: T(title), dir: 'auto' }));
         var list = h('div', { class: 'menu', 'data-zone': 'menu' });
+        var searchableItems = [];
+        var emptyMessage = null;
+        if (opts && opts.search) {
+          var search = h('input', {
+            class: 'menu-search focusable',
+            type: 'search',
+            placeholder: T(opts.searchPlaceholder || 'Search'),
+            'aria-label': T(opts.searchPlaceholder || 'Search'),
+          });
+          if (Platform.touch || Platform.name === 'pc') search.setAttribute('data-autofocus', '1');
+          Focus.make(search);
+          search.addEventListener('input', function () {
+            var query = search.value.trim().toLocaleLowerCase();
+            var shown = 0;
+            searchableItems.forEach(function (row) {
+              var matches = !query || row.label.toLocaleLowerCase().indexOf(query) !== -1;
+              row.el.style.display = matches ? '' : 'none';
+              if (matches) shown++;
+            });
+            if (emptyMessage) emptyMessage.style.display = shown ? 'none' : '';
+          });
+          box.appendChild(search);
+        }
         var firstChecked = null;
         items.forEach(function (it) {
           if (it.head) { list.appendChild(h('div', { class: 'menu-head', text: T(it.head) })); return; }
           var el = h('div', { class: 'menu-item' + (it.checked ? ' checked' : '') }, [h('span', { text: T(it.label), dir: 'auto' }), it.value ? h('span', { class: 'v', text: T(it.value), dir: 'auto' }) : null]);
           Focus.make(el, function () { m.close(it); if (it.onSelect) it.onSelect(it); });
+          if (opts && opts.search) searchableItems.push({ el: el, label: String(it.label || '').toLocaleLowerCase() });
           if (it.checked && !firstChecked) { firstChecked = el; el.setAttribute('data-autofocus', '1'); }
           list.appendChild(el);
         });
+        if (opts && opts.search) {
+          emptyMessage = h('div', { class: 'menu-empty', text: T((opts && opts.emptyText) || 'Nothing found') });
+          emptyMessage.style.display = 'none';
+          list.appendChild(emptyMessage);
+        }
         box.appendChild(list);
       }, { onClose: res, cls: opts && opts.cls });
     });
@@ -266,7 +295,10 @@ var App = (function () {
   function isBack(e) { return Platform.isBackKey(e.keyCode) || (e.keyCode === K.BKSP && document.activeElement.tagName !== 'INPUT'); }
   /* Remote keys sent by the Android app (Back, media and colour keys arrive this way). */
   function injectKey(code) {
-    onKeyDown({ keyCode: code, key: '', repeat: false, preventDefault: function () {} });
+    // (straight to the app: a key sent by the app itself has no release to wait for, see holdOk)
+    var ae = document.activeElement;
+    if (ae && ae.tagName === 'INPUT') { onKeyDown({ keyCode: code, key: '', repeat: false, preventDefault: function () {} }); return; }
+    dispatchKey({ keyCode: normalize({ keyCode: code, key: '' }), repeat: false, raw: null });
   }
 
   function normalize(e) {
@@ -295,6 +327,30 @@ var App = (function () {
       return;
     }
     e.preventDefault();
+    if (code === K.ENTER && holdOk.on) {
+      /* Holding OK opens the options of what is focused (the same as Info, for remotes without that button, like
+         Samsung's and LG's small remotes). So OK waits for its release: a short press acts then, a long one (0.6 s)
+         opens the options instead. A remote that never reports the release would lose its OK: the first time a
+         new press arrives with the last one still "down", the waiting is given up for good. */
+      if (e.repeat) return;
+      if (holdOk.down) { holdOk.on = false; clearTimeout(holdOk.t); holdOk.down = false; }
+      else {
+        holdOk.down = true; holdOk.long = false;
+        clearTimeout(holdOk.t);
+        holdOk.t = setTimeout(function () { if (holdOk.down) { holdOk.long = true; dispatchKey({ keyCode: K.INFO, repeat: false, raw: null }); } }, 600);
+        return;
+      }
+    }
+    dispatchKey(ev);
+  }
+  var holdOk = { on: false, down: false, long: false, t: 0 };
+  function onKeyUp(e) {
+    if (!holdOk.on || normalize(e) !== K.ENTER || !holdOk.down) return;
+    holdOk.down = false; clearTimeout(holdOk.t);
+    if (!holdOk.long) dispatchKey({ keyCode: K.ENTER, repeat: false, raw: e });
+  }
+  function dispatchKey(ev) {
+    var code = ev.keyCode;
     for (var i = keyHandlers.length - 1; i >= 0; i--) { if (keyHandlers[i](ev)) return; }
     if (currentView && currentView.onKey && currentView.onKey(ev)) return;
     switch (code) {
@@ -615,39 +671,85 @@ var App = (function () {
      list scrolling under a resting pointer doesn't steal the focus. */
   function pointerExtras() {
     var moved = 0;
-    if (Platform.name === 'pc') {
+    if (Platform.name === "pc") {
       // a right click on an item opens its options (what a remote does with INFO / Hold OK); a click beside a
       // pop-up closes it
-      document.addEventListener('contextmenu', function (e) {
+      document.addEventListener("contextmenu", function (e) {
         e.preventDefault();
-        var el = e.target.closest && e.target.closest('.focusable');
-        if (!el || el.tagName === 'INPUT' || !Focus.root().contains(el)) return;
+        var el = e.target.closest && e.target.closest(".focusable");
+        if (!el || el.tagName === "INPUT" || !Focus.root().contains(el)) return;
         Focus.set(el, { noScroll: true });
         injectKey(K.INFO);
       });
-      document.addEventListener('mousedown', function (e) {
-        if (e.button !== 0 || !e.target.classList || !e.target.classList.contains('modal-wrap')) return;
+      document.addEventListener("mousedown", function (e) {
+        if (
+          e.button !== 0 ||
+          !e.target.classList ||
+          !e.target.classList.contains("modal-wrap")
+        )
+          return;
         injectKey(K.BACK);
       });
       // the mouse's back button goes back
-      document.addEventListener('mouseup', function (e) { if (e.button === 3) { e.preventDefault(); injectKey(K.BACK); } });
+      document.addEventListener("mouseup", function (e) {
+        if (e.button === 3) {
+          e.preventDefault();
+          injectKey(K.BACK);
+        }
+      });
     }
-    document.addEventListener('mousemove', function () { moved = Date.now(); }, { passive: true });
-    document.addEventListener('mouseover', function (e) {
+    document.addEventListener(
+      "mousemove",
+      function () {
+        moved = Date.now();
+      },
+      { passive: true }
+    );
+    document.addEventListener("mouseover", function (e) {
       if (Date.now() - moved > 200) return;
-      var el = e.target.closest && e.target.closest('.focusable');
-      if (!el || el === Focus.current || el.tagName === 'INPUT' || !Focus.root().contains(el)) return;
+      var el = e.target.closest && e.target.closest(".focusable");
+      if (
+        !el ||
+        el === Focus.current ||
+        el.tagName === "INPUT" ||
+        !Focus.root().contains(el)
+      )
+        return;
       Focus.set(el, { noScroll: true });
     });
-    document.addEventListener('wheel', function (e) {
-      var dy = e.deltaY || 0, dx = e.deltaX || (e.shiftKey ? dy : 0);
-      if (e.deltaMode === 1) { dy *= 40; dx *= 40; }   // lines -> pixels
-      if (e.shiftKey) dy = 0;
-      for (var el = e.target; el && el !== document.body; el = el.parentElement) {
-        if (dx && el.scrollWidth > el.clientWidth + 2) { el.scrollLeft += dx; e.preventDefault(); return; }
-        if (dy && el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY !== 'visible') { el.scrollTop += dy; e.preventDefault(); return; }
-      }
-    }, { passive: false });
+    document.addEventListener(
+      "wheel",
+      function (e) {
+        var dy = e.deltaY || 0,
+          dx = e.deltaX || (e.shiftKey ? dy : 0);
+        if (e.deltaMode === 1) {
+          dy *= 40;
+          dx *= 40;
+        } // lines -> pixels
+        if (e.shiftKey) dy = 0;
+        for (
+          var el = e.target;
+          el && el !== document.body;
+          el = el.parentElement
+        ) {
+          if (dx && el.scrollWidth > el.clientWidth + 2) {
+            el.scrollLeft += dx;
+            e.preventDefault();
+            return;
+          }
+          if (
+            dy &&
+            el.scrollHeight > el.clientHeight + 2 &&
+            getComputedStyle(el).overflowY !== "visible"
+          ) {
+            el.scrollTop += dy;
+            e.preventDefault();
+            return;
+          }
+        }
+      },
+      { passive: false }
+    );
   }
   /* errors are kept on the device (the last 5), so a problem on a TV we can't reach can be read later:
      Settings -> About shows them */
@@ -669,6 +771,8 @@ var App = (function () {
     safe('keys', Platform.registerKeys);
     buildSidebar();
     document.addEventListener('keydown', onKeyDown);
+    holdOk.on = Platform.name === 'tizen' || Platform.name === 'webos';
+    document.addEventListener('keyup', onKeyUp);
     // mouse / pointer support (PC preview, TV pointer remotes)
     document.addEventListener('click', function (e) {
       if (longPressed) { longPressed = false; return; }

@@ -345,5 +345,10 @@ share the unchanged official releases from this page.
 
 Want to use it commercially? **Contact me first** at **[hello@mdluex.com](mailto:hello@mdluex.com)**.
 
+## Thanks
+
+- [@Kerolosashraf7](https://github.com/Kerolosashraf7): older LG TVs, the LG live preview, episode controls.
+- [@bahr-hub](https://github.com/bahr-hub): the Quran's tajweed colours, tafsir and more reciters.
+
 ## Author
 **Mahmoud Salah** — website **[www.mdluex.com](https://www.mdluex.com)** · support & business **[hello@mdluex.com](mailto:hello@mdluex.com)** · [Mdluex Industries on YouTube](https://www.youtube.com/@Mdlu3x)
