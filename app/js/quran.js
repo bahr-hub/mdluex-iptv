@@ -255,7 +255,7 @@ var Quran = (function () {
       ? 300
       : 100;
   function prefs() {
-    var settings = Object.assign({ reciter: DEFAULT_RECITER_ID, qsize: 64, autoNext: true, repeat: false, tajweed: true, tafsir: true,
+    var settings = Object.assign({ reciter: DEFAULT_RECITER_ID, qsize: 64, autoNext: true, repeat: false, tajweed: false, tafsir: false,
       tafsirAr: 16, tafsirEn: 169, tafsirLanguage: "arabic", last: null, syncMs: DEFAULT_SYNC }, Store.settings().quran || {});
     // a reciter chosen in an earlier version (Quran.com's numbers) is carried over to the same reciter in the new list;
     // one that was never chosen (reciterSet) is the default, Al-Husary
@@ -264,8 +264,10 @@ var Quran = (function () {
       settings.reciter = settings.reciterSet && OLD_RECITERS[r] ? "mp3q:" + OLD_RECITERS[r] : DEFAULT_RECITER_ID;
     } else if (!settings.reciterSet && !settings.reciterV4) settings.reciter = DEFAULT_RECITER_ID;
     if (settings.tafsirEnabled != null && Store.settings().quran && Store.settings().quran.tafsir == null) settings.tafsir = !!settings.tafsirEnabled;
-    // tajweed colours and the tafsir beside the page start switched on for everyone, once (Options turns them off)
-    if (!settings.sideOn1) { settings.tajweed = true; settings.tafsir = true; settings.sideOn1 = true; }
+    // The reader opens as the plain mushaf (one colour, no frames beside it); tajweed colours and the tafsir are
+    // switched on in Options and stay as the reader left them. (Builds before this one switched them on by
+    // themselves: that is undone once.)
+    if (!settings.plain1) { settings.tajweed = false; settings.tafsir = false; settings.plain1 = true; }
     return settings;
   }
   function setPref(k, v) {
@@ -2030,6 +2032,8 @@ var Quran = (function () {
             // cannot be clipped by that panel's overflow rules.
             scroller.appendChild(tajweedViewport);
           }
+          setTimeout(function () { if (self._fitPage) self._fitPage(); }, 0);
+          setTimeout(function () { if (self._fitPage) self._fitPage(); }, 600);
           // (sized here, once the frames beside the page have taken their room)
           if (nameFont) bannerEl.style.fontSize = Math.max(36, Math.round((scroller.clientWidth || 1600) * 0.046)) + "px";
           var hlWord = h("span", { class: "hlw" });
@@ -2039,6 +2043,19 @@ var Quran = (function () {
             hlWordEl = null;
           /* the tafsir is drawn as large as its frame allows: a short one in big letters, a long one smaller
              (down to a size still read from the sofa; what is longer than that fades out, the whole text is in Options) */
+          /* A printed page's full lines are all the same width. They are drawn at the size at which the widest one
+             just fills the page (the page is narrower with the frames beside it), never cut and never scrolled. */
+          function fitPage(pageEl) {
+            if (!pageEl || !document.documentElement.contains(pageEl)) return;
+            var lines = pageEl.querySelectorAll(".qcf-row-words"), room = pageEl.clientWidth, widest = 0, i, BASE = 58;
+            if (!room || !lines.length) return;
+            for (i = 0; i < lines.length; i++) lines[i].style.fontSize = BASE + "px";
+            for (i = 0; i < lines.length; i++) widest = Math.max(widest, lines[i].scrollWidth);
+            var size = widest > room ? Math.max(30, Math.floor(BASE * room * 0.985 / widest)) : BASE;
+            var all = pageEl.querySelectorAll(".qcf-tajweed-line");
+            for (i = 0; i < all.length; i++) all[i].style.fontSize = size + "px";
+          }
+          self._fitPage = function () { if (tajweedPage) fitPage(tajweedPage.pageEl); };
           function fitTafsir() {
             if (!tafsirBody || !tafsirClip || !document.documentElement.contains(tafsirPanel)) return;
             var room = tafsirPanel.clientHeight - tafsirClip.offsetTop - 62;   // the foot keeps a line for the page count
@@ -2613,6 +2630,7 @@ var Quran = (function () {
                       tajweedPage.pageEl
                     );
                     tajweedPage = pageInfo;
+                    fitPage(pageInfo.pageEl);
                     preloadNextTajweedPage();
                     curTajweedWord = null;
                     showTajweedVerse();

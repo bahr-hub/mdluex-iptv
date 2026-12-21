@@ -1806,3 +1806,7 @@ html.touch .q-read-body, html.platform-pc .q-read-body, html.platform-browser .q
 html.touch .mushaf .q-side .qcf-tafsir-clip, html.platform-pc .mushaf .q-side .qcf-tafsir-clip, html.platform-browser .mushaf .q-side .qcf-tafsir-clip { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .mushaf .q-side > .qcf-tafsir-panel:after { display: none; }
 .mushaf .q-side .qcf-tafsir-more { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; direction: ltr; font-size: 21px; font-weight: 800; color: #a8251d; letter-spacing: .5px; }
+
+/* the tajweed page: lines closer together, and never a scroll bar under a line (they are fitted to the width) */
+.mushaf.tajweed-v4 .qcf-live-page .qcf-tajweed-line { min-height: 0; line-height: 1.72; overflow: hidden; flex: 0 0 auto; white-space: nowrap; }
+.mushaf.tajweed-v4 .qcf-live-page { min-height: 0; }
