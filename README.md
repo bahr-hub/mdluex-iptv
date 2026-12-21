@@ -300,6 +300,8 @@ Still stuck? Email **[hello@mdluex.com](mailto:hello@mdluex.com)** or [open an i
 | Live TV — the channel plays in the preview | Search channels, movies and series |
 | ![Quran](docs/screens/quran.png) | ![Quran reader](docs/screens/quran-reader.png) |
 | The Holy Quran | Read along: the verse and word being recited light up |
+| ![Quran with tajweed and tafsir](docs/screens/quran-tajweed.png) | |
+| Tajweed colours, with the tafsir and the colour guide beside the page | |
 | ![YouTube channel](docs/screens/youtube-channel.png) | ![Add a playlist with your phone](docs/screens/add-playlist-qr.png) |
 | Mdluex Industries on YouTube | Add your playlist by scanning a QR code |
 
