@@ -1810,3 +1810,6 @@ html.touch .mushaf .q-side .qcf-tafsir-clip, html.platform-pc .mushaf .q-side .q
 /* the tajweed page: lines closer together, and never a scroll bar under a line (they are fitted to the width) */
 .mushaf.tajweed-v4 .qcf-live-page .qcf-tajweed-line { min-height: 0; line-height: 1.72; overflow: hidden; flex: 0 0 auto; white-space: nowrap; }
 .mushaf.tajweed-v4 .qcf-live-page { min-height: 0; }
+
+/* the verse being recited: one solid band behind its lines (as on the tajweed page); the recited word is lit in red */
+.mhl .hla { background: rgba(232,150,140,.30); border-radius: 0; }
