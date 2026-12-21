@@ -1698,32 +1698,33 @@ html.touch .scroll-y { padding-bottom: 120px; }
 .mushaf.tajweed-v4 .qcf-live-viewport.no-side { display: block !important; }
 .mushaf.with-side .mpaper { left: 640px; }
 .mushaf.with-side .quran-bar { left: 1274px; width: 1130px; padding: 0 60px; }
-.mushaf.with-side .quran-bar .qhints { display: none; }
+.mushaf.with-side .quran-bar .qhints .hint { display: none; }
+.mushaf.with-side .quran-bar .qhints .hint:first-child { display: block; }
 .q-side { position: absolute; top: 21px; left: 21px; bottom: 21px; width: 586px; display: flex; flex-direction: column; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif; }
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel, .mushaf.tajweed-v4 .q-side > .qcf-tajweed-legend {
+.mushaf .q-side > .qcf-tafsir-panel, .mushaf .q-side > .qcf-tajweed-legend {
   position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; width: auto !important; max-width: none !important; min-width: 0 !important;
   max-height: none !important; margin: 0 !important; transform: none !important; display: block !important; box-sizing: border-box !important; overflow: hidden !important;
   background: #fcf8dc !important; color: #2a1410 !important; border-radius: 0 !important; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif !important;
   border: 3px solid #a8251d !important; box-shadow: 0 0 0 5px #fffaf0, 0 0 0 8px #a8251d, inset 0 0 0 5px #fcf8dc, inset 0 0 0 6px #d0574d, 0 16px 40px rgba(0,0,0,.5) !important;
 }
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel { flex: 1 1 0 !important; min-height: 0 !important; padding: 26px 34px 0 !important; }
-.mushaf.tajweed-v4 .q-side > .qcf-tajweed-legend { height: auto !important; direction: ltr !important; grid-template-columns: none !important; flex: none !important; margin-top: 30px !important; padding: 20px 34px 16px !important; }
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel:after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 90px; background: linear-gradient(0deg, #fcf8dc 20%, rgba(252,248,220,0)); pointer-events: none; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-header, .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-header { display: block !important; margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; background: none !important; text-align: center !important; }
+.mushaf .q-side > .qcf-tafsir-panel { flex: 1 1 0 !important; min-height: 0 !important; padding: 26px 34px 0 !important; }
+.mushaf .q-side > .qcf-tajweed-legend { height: auto !important; direction: ltr !important; grid-template-columns: none !important; flex: none !important; margin-top: 30px !important; padding: 20px 34px 16px !important; }
+.mushaf .q-side > .qcf-tafsir-panel:after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 90px; background: linear-gradient(0deg, #fcf8dc 20%, rgba(252,248,220,0)); pointer-events: none; }
+.mushaf .q-side .qcf-tafsir-header, .mushaf .q-side .qcf-tajweed-legend-header { display: block !important; margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; background: none !important; text-align: center !important; }
 /* the headings sit in the same cartouche as the surah name above the page */
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-title, .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-title {
+.mushaf .q-side .qcf-tafsir-title, .mushaf .q-side .qcf-tajweed-legend-title {
   display: inline-block !important; min-width: 300px; box-sizing: border-box; height: 54px; line-height: 52px !important; margin: 0 !important; padding: 0 54px !important; border: 0 !important;
   background: url(../images/q-cart.svg) center / 100% 100% no-repeat !important; color: #8a1a13 !important; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif !important; font-size: 26px !important; font-weight: 800 !important; text-align: center !important; white-space: nowrap;
 }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-status { margin: 6px 0 10px !important; color: #a8251d !important; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif !important; font-size: 23px !important; font-weight: 700 !important; text-align: center !important; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-panel .qcf-tafsir-body, .mushaf.tajweed-v4 .q-side .qcf-tafsir-panel[dir] .qcf-tafsir-body {
+.mushaf .q-side .qcf-tafsir-status { margin: 6px 0 10px !important; color: #a8251d !important; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif !important; font-size: 23px !important; font-weight: 700 !important; text-align: center !important; }
+.mushaf .q-side .qcf-tafsir-panel .qcf-tafsir-body, .mushaf .q-side .qcf-tafsir-panel[dir] .qcf-tafsir-body {
   color: #2a1410 !important; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif !important; font-size: 28px !important; font-weight: 500 !important; line-height: 1.8 !important; max-height: none !important; overflow: visible !important; white-space: pre-line; text-align: start !important; padding: 0 !important;
 }
-.mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-item {
+.mushaf .q-side .qcf-tajweed-legend-item {
   display: block !important; width: auto !important; margin: 0 !important; padding: 2px 0 !important; color: #2a1410 !important; font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif !important; font-size: 20px !important; font-weight: 600 !important;
   line-height: 1.35 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: start !important;
 }
-.mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-swatch { display: inline-block !important; width: 20px !important; height: 20px !important; border-radius: 50% !important; border: 1px solid rgba(0,0,0,.25) !important; vertical-align: middle !important; margin: 0 !important; -webkit-margin-end: 14px !important; margin-inline-end: 14px !important; }
+.mushaf .q-side .qcf-tajweed-legend-swatch { display: inline-block !important; width: 20px !important; height: 20px !important; border-radius: 50% !important; border: 1px solid rgba(0,0,0,.25) !important; vertical-align: middle !important; margin: 0 !important; -webkit-margin-end: 14px !important; margin-inline-end: 14px !important; }
 /* phones held upright: no room beside the page; the tafsir is in Options there */
 @media (max-width: 900px) { .q-side { display: none; } .mushaf.with-side .mpaper { left: 12px; } .mushaf.with-side .quran-bar { left: 50%; } }
 /* tajweed in the flowing text (older TVs): real letters in the reader's own text font, each rule in its colour */
@@ -1739,42 +1740,55 @@ html.touch .q-read-body, html.platform-pc .q-read-body, html.platform-browser .q
 .q-read-par.q-guide { padding: 8px 18px; }
 .q-read-par.q-guide i { display: inline-block; width: 26px; height: 26px; border-radius: 50%; vertical-align: middle; -webkit-margin-end: 16px; margin-inline-end: 16px; }
 .q-read-wait { color: var(--muted); padding: 34px 18px; font-size: 24px; }
-.mushaf.tajweed-v4 .q-side > .qcf-tajweed-legend[dir="rtl"] { direction: rtl !important; }
-.mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-item { direction: inherit !important; }
+.mushaf .q-side > .qcf-tajweed-legend[dir="rtl"] { direction: rtl !important; }
+.mushaf .q-side .qcf-tajweed-legend-item { direction: inherit !important; }
 /* the surah banner's numbers, in the frame's red (the banner is drawn in the frame's own colours) */
 .mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact, .mushaf.tajweed-v4 .qcf-live-page .qcf-surah-fact * { color: #fffaf0 !important; text-shadow: none !important; }
 
 /* the two side frames, finished like the page: red double line, the twisted-rope line inside it, cream paper */
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel, .mushaf.tajweed-v4 .q-side > .qcf-tajweed-legend {
+.mushaf .q-side > .qcf-tafsir-panel, .mushaf .q-side > .qcf-tajweed-legend {
   background: #fcf8dc !important; border: 3px solid #a8251d !important;
   box-shadow: 0 0 0 4px #fffaf0, 0 0 0 6px #a8251d, 0 16px 40px rgba(0,0,0,.5) !important;
 }
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel:before, .mushaf.tajweed-v4 .q-side > .qcf-tajweed-legend:before {
+.mushaf .q-side > .qcf-tafsir-panel:before, .mushaf .q-side > .qcf-tajweed-legend:before {
   content: ''; position: absolute; top: 5px; right: 5px; bottom: 5px; left: 5px; pointer-events: none; z-index: 2;
   border: 12px solid transparent; border-image: url(../images/q-rope.svg) 12 round;
 }
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel { padding: 40px 46px 0 !important; }
-.mushaf.tajweed-v4 .q-side > .qcf-tafsir-panel:after { left: 18px; right: 18px; bottom: 18px; height: 110px; z-index: 1; }
-.mushaf.tajweed-v4 .q-side > .qcf-tajweed-legend { margin-top: 26px !important; padding: 34px 46px 26px !important; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-header, .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-header { margin: 0 0 14px !important; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-title, .mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-title {
+.mushaf .q-side > .qcf-tafsir-panel { padding: 40px 46px 0 !important; }
+.mushaf .q-side > .qcf-tafsir-panel:after { left: 18px; right: 18px; bottom: 18px; height: 110px; z-index: 1; }
+.mushaf .q-side > .qcf-tajweed-legend { margin-top: 26px !important; padding: 34px 46px 26px !important; }
+.mushaf .q-side .qcf-tafsir-header, .mushaf .q-side .qcf-tajweed-legend-header { margin: 0 0 14px !important; }
+.mushaf .q-side .qcf-tafsir-title, .mushaf .q-side .qcf-tajweed-legend-title {
   min-width: 340px; height: 62px; line-height: 60px !important; font-size: 29px !important; color: #7b1a14 !important;
 }
 /* the verse the tafsir belongs to: a small label between two fine red lines */
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-status { display: flex !important; align-items: center; width: 100% !important; max-width: none !important; box-sizing: border-box !important; float: none !important; margin: 0 0 14px !important; font-size: 25px !important; font-weight: 800 !important; color: #a8251d !important; white-space: nowrap; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-status:before, .mushaf.tajweed-v4 .q-side .qcf-tafsir-status:after { content: ''; flex: 1; height: 0; border-top: 2px solid #d0574d; border-bottom: 1px solid #f4b9b1; padding-top: 3px; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-status:before { -webkit-margin-end: 18px; margin-inline-end: 18px; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-status:after { -webkit-margin-start: 18px; margin-inline-start: 18px; }
-.mushaf.tajweed-v4 .q-side .qcf-tafsir-panel .qcf-tafsir-body, .mushaf.tajweed-v4 .q-side .qcf-tafsir-panel[dir] .qcf-tafsir-body {
+.mushaf .q-side .qcf-tafsir-status { display: flex !important; align-items: center; width: 100% !important; max-width: none !important; box-sizing: border-box !important; float: none !important; margin: 0 0 14px !important; font-size: 25px !important; font-weight: 800 !important; color: #a8251d !important; white-space: nowrap; }
+.mushaf .q-side .qcf-tafsir-status:before, .mushaf .q-side .qcf-tafsir-status:after { content: ''; flex: 1; height: 0; border-top: 2px solid #d0574d; border-bottom: 1px solid #f4b9b1; padding-top: 3px; }
+.mushaf .q-side .qcf-tafsir-status:before { -webkit-margin-end: 18px; margin-inline-end: 18px; }
+.mushaf .q-side .qcf-tafsir-status:after { -webkit-margin-start: 18px; margin-inline-start: 18px; }
+.mushaf .q-side .qcf-tafsir-panel .qcf-tafsir-body, .mushaf .q-side .qcf-tafsir-panel[dir] .qcf-tafsir-body {
   font-size: 29px !important; font-weight: 600 !important; line-height: 1.9 !important; color: #2a1410 !important; text-align: justify !important;
 }
 /* the colour guide: one rule a row, a fine line between rows, the colour as a ringed dot */
-.mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-item { padding: 3px 4px !important; font-size: 21px !important; font-weight: 700 !important; border-top: 1px solid rgba(168,37,29,.22) !important; }
-.mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-header + .qcf-tajweed-legend-item { border-top: 0 !important; }
-.mushaf.tajweed-v4 .q-side .qcf-tajweed-legend-swatch { width: 22px !important; height: 22px !important; border: 3px solid #fffaf0 !important; box-shadow: 0 0 0 1px #a8251d; -webkit-margin-end: 16px !important; margin-inline-end: 16px !important; }
+.mushaf .q-side .qcf-tajweed-legend-item { padding: 3px 4px !important; font-size: 21px !important; font-weight: 700 !important; border-top: 1px solid rgba(168,37,29,.22) !important; }
+.mushaf .q-side .qcf-tajweed-legend-header + .qcf-tajweed-legend-item { border-top: 0 !important; }
+.mushaf .q-side .qcf-tajweed-legend-swatch { width: 22px !important; height: 22px !important; border: 3px solid #fffaf0 !important; box-shadow: 0 0 0 1px #a8251d; -webkit-margin-end: 16px !important; margin-inline-end: 16px !important; }
 
 /* beside the page: the page's own light paper behind everything, not the dark red (soft shadows to suit) */
 .mushaf.with-side { background: #fcf8dc; }
 .mushaf.with-side .mpaper { box-shadow: 0 0 0 7px #fffaf0, 0 0 0 9px #a8251d, 0 10px 28px rgba(123,26,20,.22); }
-.mushaf.tajweed-v4.with-side .q-side > .qcf-tafsir-panel, .mushaf.tajweed-v4.with-side .q-side > .qcf-tajweed-legend { box-shadow: 0 0 0 4px #fffaf0, 0 0 0 6px #a8251d, 0 10px 28px rgba(123,26,20,.22) !important; }
+.mushaf.with-side .q-side > .qcf-tafsir-panel, .mushaf.with-side .q-side > .qcf-tajweed-legend { box-shadow: 0 0 0 4px #fffaf0, 0 0 0 6px #a8251d, 0 10px 28px rgba(123,26,20,.22) !important; }
 .mushaf.with-side .q-loader .lbl { color: #7b1a14; }
+
+/* the colour guide of the flowing text has more rows: a little tighter */
+.mushaf .q-side > .qcf-tajweed-legend.long .qcf-tajweed-legend-item { padding: 1px 4px !important; font-size: 19px !important; }
+.mushaf .q-side h2, .mushaf .q-side h3 { font-weight: 800; }
+/* the surah banner in the flowing text (sized from its own font-size, set to the page's width) */
+.q-banner { position: relative; height: 0; padding-top: 11.78%; margin: .1em 0 .25em; direction: rtl; line-height: 1; background: url(../images/surah-banner.svg) center / 100% 100% no-repeat; }
+.q-banner .qb-title { position: absolute; top: 0; bottom: 0; left: 28%; width: 44%; display: flex; align-items: center; justify-content: center; white-space: nowrap; color: #111; }
+.q-banner .qb-name { font-family: qfSurahNames, serif; font-size: 1.05em; line-height: 1; }
+.q-banner .qb-place { font-family: "Mushaf Bold", "Amiri Quran", serif; font-size: .3em; margin: .9em .35em 0 0; }
+.q-banner .qb-fact { position: absolute; top: 0; bottom: 0; width: 9%; margin-left: -4.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fffaf0; white-space: nowrap; }
+.q-banner .qb-order { left: 80%; } .q-banner .qb-count { left: 20%; }
+.q-banner .qb-fact small { font-family: "Mushaf Bold", "Amiri Quran", serif; font-size: .19em; }
+.q-banner .qb-fact b { font-family: "Cairo", sans-serif; font-size: .3em; margin-top: .25em; }
