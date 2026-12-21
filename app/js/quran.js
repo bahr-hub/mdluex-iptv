@@ -1337,11 +1337,16 @@ var Quran = (function () {
     return I18N.rtl ? "سورة " + c.ar : c.en;
   }
 
+  var surahNames = false;   // the surah-name font is loaded
   function suraTile(c) {
     var el = h("div", { class: "sura", data: { key: "sura:" + c.id } }, [
       h("div", { class: "no", text: num(c.id) }),
       h("div", { class: "tx" }, [
-        h("div", { class: "ar", text: c.ar }),
+        // the name in the mushaf's own surah-name calligraphy (one drawing per surah) once that font is in;
+        // in plain letters until then, or if it cannot be loaded
+        surahNames
+          ? h("div", { class: "ar cal", text: "surah" + ("00" + c.id).slice(-3), "aria-label": c.ar })
+          : h("div", { class: "ar", text: c.ar }),
         h("div", {
           class: "en",
           text:
@@ -1368,9 +1373,15 @@ var Quran = (function () {
       main.appendChild(wrap);
       wrap.appendChild(loader("Loading the Quran…"));
       Quran.decorations(); // decorations load while the list is open
-      return Promise.all([Quran.chapters(), Quran.allReciters()])
+      // (the name font gets a few seconds; the list does not wait longer for it)
+      var nameFont = Promise.race([
+        Quran.qfSurahNameFont().then(function () { return true; }, function () { return false; }),
+        new Promise(function (res) { setTimeout(function () { res(false); }, 4000); })
+      ]);
+      return Promise.all([Quran.chapters(), Quran.allReciters(), nameFont])
         .then(function (results) {
           var list = results[0];
+          surahNames = !!results[2];
           wrap.innerHTML = "";
           var p = Quran.prefs(),
             last = p.last && list[p.last.ch - 1];
@@ -1408,7 +1419,8 @@ var Quran = (function () {
           // banner: the title in Quran script over a geometric pattern
           wrap.appendChild(
             h("div", { class: "quran-banner" }, [
-              h("div", { class: "qb-title", text: "القرآن الكريم" }),
+              // the title in the King Fahd mushaf's calligraphy (its text font, in its own spelling)
+              h("div", { class: "qb-title", text: "ٱلۡقُرۡءَانُ ٱلۡكَرِيمُ", "aria-label": "القرآن الكريم" }),
               h("div", {
                 class: "qb-sub",
                 text: T(

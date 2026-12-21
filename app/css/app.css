@@ -1835,3 +1835,7 @@ html.touch ::-webkit-scrollbar { display: none; }
 html.platform-pc .mushaf .q-side .qcf-tafsir-clip, html.platform-browser .mushaf .q-side .qcf-tafsir-clip { margin: 0 -20px; padding: 0 20px; }
 /* text windows and menus that scroll: a lane for the bar */
 html.platform-pc .q-read-body, html.platform-browser .q-read-body { padding: 0 14px; }
+
+/* the surah list: names in the mushaf's surah-name calligraphy, the title in the King Fahd mushaf font */
+.quran-banner .qb-title { font-family: "Mushaf Hafs", "Amiri Quran", serif; font-size: 118px; line-height: 1.5; padding-bottom: 6px; }
+.sura .ar.cal { font-family: qfSurahNames, "Amiri Quran", serif; font-size: 64px; line-height: 1.05; padding: 2px 0 0; }
