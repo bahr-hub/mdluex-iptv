@@ -1040,7 +1040,47 @@ var Quran = (function () {
     }
     return out;
   }
-  function tajweedWords(markup) {
+  /* The tajweed colours on the mushaf's own letters. Quran.com marks the rules on its plain Uthmani text; the
+     printed-mushaf text font (KFGQPC Hafs) needs its own spelling of the same words. The colours are carried over
+     letter by letter: both spellings have the same letters once the vowel marks are set aside (they differ in the
+     marks and in three look-alike letters). A word whose letters do not line up stays uncoloured. */
+  var hafsCache = {}, hafsOrder = [];
+  function hafsTokens(chapter) {
+    if (hafsCache[chapter]) return hafsCache[chapter];
+    return keep(hafsCache, hafsOrder, chapter, content("/quran/verses/qpc_hafs?chapter_number=" + encodeURIComponent(chapter)).then(function (d) {
+      var by = {};
+      (d.verses || []).forEach(function (v) {
+        if (v && v.verse_key && v.text_qpc_hafs) by[v.verse_key] = v.text_qpc_hafs.split(/\s+/).filter(function (t) { return t && t !== "\u06DE" && !/^[\u0660-\u0669]+$/.test(t); });
+      });
+      return by;
+    }).then(null, function (e) { delete hafsCache[chapter]; throw e; }), 6);
+  }
+  // a letter that counts when the two spellings are lined up ("" = set aside)
+  function alignLetter(c) {
+    if (MARK.test(c) || c === "\u0640" || c === "\u200C" || c === "\u200D" || c === "\u0670" || c === "\u0672" || c === "\u06E5" || c === "\u06E6" || c === " ") return "";
+    return c === "\u0649" || c === "\u066E" ? "\u064A" : c;
+  }
+  function hafsColoured(token, parts) {
+    var rules = [], after = [], letters = "", i, j;
+    (parts || []).forEach(function (p) {
+      if (p.t.indexOf("\u06DE") >= 0) return;
+      var had = false;
+      for (j = 0; j < p.t.length; j++) { var l = alignLetter(p.t.charAt(j)); if (l) { letters += l; rules.push(p.c); had = true; } }
+      // a rule on marks alone (the small alef of a lengthening) colours the letter that carries them
+      if (!had && p.c && rules.length) after[rules.length - 1] = p.c;
+    });
+    var out = [], n = -1, mine = "";
+    for (i = 0; i < token.length; i++) { var a = alignLetter(token.charAt(i)); if (a) mine += a; }
+    if (mine !== letters) return [{ t: token, c: "" }];
+    for (i = 0; i < token.length; i++) {
+      var ch = token.charAt(i);
+      if (alignLetter(ch)) n++;
+      var c = n < 0 ? "" : (after[n] || rules[n] || "");
+      if (out.length && out[out.length - 1].c === c) out[out.length - 1].t += ch; else out.push({ t: ch, c: c });
+    }
+    return needsJoiners() ? joinParts(out) : out;
+  }
+  function tajweedWords(markup, raw) {
     var holder;
     try { holder = new DOMParser().parseFromString("<div>" + String(markup || "") + "</div>", "text/html").body.firstChild; } catch (e) { return null; }
     if (!holder) return null;
@@ -1071,7 +1111,7 @@ var Quran = (function () {
       words.push(lead ? lead.concat([{ t: " ", c: "" }], tk) : tk);
       lead = null;
     });
-    if (needsJoiners()) words = words.map(joinParts);
+    if (!raw && needsJoiners()) words = words.map(joinParts);
     return words;
   }
   function appendTajweedMarkup(target, markup) {
@@ -1121,7 +1161,7 @@ var Quran = (function () {
     tajweedTexts: tajweedTexts,
     appendTajweedMarkup: appendTajweedMarkup,
     colourPages: colourPages,
-    tajweedWords: tajweedWords, _joinParts: joinParts,
+    tajweedWords: tajweedWords, hafsTokens: hafsTokens, hafsColoured: hafsColoured, _joinParts: joinParts,
     tajweedFontFace: tajweedFontFace,
     tajweedPageData: tajweedPageData,
     tafsirPage: tafsirPage,
@@ -1648,6 +1688,7 @@ var Quran = (function () {
         Quran.allReciters(),
         tajweedFlow ? Quran.tajweedTexts(ch).then(null, function () { return null; }) : Promise.resolve(null),
         Quran.qfSurahNameFont().then(null, function () { return null; }),
+        tajweedFlow ? Quran.hafsTokens(ch).then(null, function () { return null; }) : Promise.resolve(null),
         tajweedPages
           ? Quran.tajweedPageForVerse(ch, params.ayah || 1).then(
               function (pageData) {
@@ -1675,8 +1716,8 @@ var Quran = (function () {
       ])
         .then(function (r) {
           rec = Quran.reciter();
-          var tajweedByVerse = r[4], nameFont = r[5];
-          var tajweedPage = r[6],
+          var tajweedByVerse = r[4], nameFont = r[5], hafsByVerse = tajweedByVerse ? r[6] : null;
+          var tajweedPage = r[7],
             // The initially selected surah can start mid-page; subsequent
             // page changes should begin at the top of their printed page.
             tajweedScrollPage = tajweedPage ? tajweedPage.page : null,
@@ -1748,7 +1789,8 @@ var Quran = (function () {
             fontVer = tajweedByVerse ? 0 : fonts.ver,   // coloured letters need real text, not the page's word pictures
             pending = {};
           root.classList.toggle("qpc", !!fontVer);
-          var hafs = !fontVer && !tajweedByVerse && Quran.hafsText(); // older TVs: the "Mushaf Hafs" text font
+          // the "Mushaf Hafs" text font: on older TVs always, and under the tajweed colours (same calligraphy as the page)
+          var hafs = !fontVer && (tajweedByVerse ? !!hafsByVerse : Quran.hafsText());
           root.classList.toggle("hafs", hafs);
           root.classList.toggle("tajweed-v4", !!tajweedPage);
           root.classList.toggle("tajweed-flow", !!tajweedByVerse && !tajweedPage);
@@ -1792,8 +1834,18 @@ var Quran = (function () {
               tajweedByVerse && tajweedByVerse[ch + ":" + v.n];
 
             // tajweed in the flowing text: each word keeps its own element (so it still lights up), its letters coloured
-            var tw = tajweedMarkup ? Quran.tajweedWords(tajweedMarkup) : null, twi = 0;
-            if (tw && tw.length !== v.words.filter(function (w) { return !w.end; }).length) tw = null;
+            var plainCount = v.words.filter(function (w) { return !w.end; }).length;
+            var ht = hafsByVerse ? hafsByVerse[ch + ":" + v.n] : null;
+            if (ht && ht.length !== plainCount) ht = null;
+            var tw = tajweedMarkup ? Quran.tajweedWords(tajweedMarkup, !!hafsByVerse) : null, twi = 0;
+            if (tw && tw.length !== plainCount) tw = null;
+            // with the mushaf font every word is its Hafs spelling: coloured where the rules line up, plain otherwise
+            if (hafsByVerse && !ht) tw = null;
+            if (hafsByVerse && ht && !tw) tw = ht.map(function (t) { return [{ t: t, c: "" }]; });
+            else if (hafsByVerse && ht) tw = tw.map(function (parts, i) {
+              var lead = parts.length && parts[0].t.indexOf("\u06DE") === 0 ? [{ t: "\u06DE ", c: "" }] : [];
+              return lead.concat(Quran.hafsColoured(ht[i], parts));
+            });
             {
               v.words.forEach(function (w) {
                 var glyph = fontVer && w.g && w.gp && fonts.loaded[w.gp];
@@ -2111,6 +2163,12 @@ var Quran = (function () {
             hlWordEl = we;
 
             var r = we && relRects(we)[0];
+            // a word made of coloured pieces reports a box for each piece: the word's whole box is used
+            if (r && we.firstElementChild) {
+              var wb = we.getBoundingClientRect(), tb0 = hlBack.getBoundingClientRect(),
+                sc0 = track.getBoundingClientRect().width / (track.offsetWidth || 1) || 1;
+              r = { x: (wb.left - tb0.left) / sc0, y: (wb.top - tb0.top) / sc0, w: wb.width / sc0, h: wb.height / sc0 };
+            }
             if (!r) {
               hlWord.style.display = "none";
               return;

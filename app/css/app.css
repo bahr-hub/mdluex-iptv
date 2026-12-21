@@ -1786,9 +1786,13 @@ html.touch .q-read-body, html.platform-pc .q-read-body, html.platform-browser .q
 /* the surah banner in the flowing text (sized from its own font-size, set to the page's width) */
 .q-banner { position: relative; height: 0; padding-top: 11.78%; margin: .1em 0 .25em; direction: rtl; line-height: 1; background: url(../images/surah-banner.svg) center / 100% 100% no-repeat; }
 .q-banner .qb-title { position: absolute; top: 0; bottom: 0; left: 28%; width: 44%; display: flex; align-items: center; justify-content: center; white-space: nowrap; color: #111; }
-.q-banner .qb-name { font-family: qfSurahNames, serif; font-size: 1.45em; line-height: 1; }
-.q-banner .qb-place { font-family: "Mushaf Bold", "Amiri Quran", serif; font-size: .3em; margin: .9em .35em 0 0; }
+.q-banner .qb-name { font-family: qfSurahNames, serif; font-size: 2.9em; line-height: 1; }
+.q-banner .qb-place { font-family: "Mushaf Bold", "Amiri Quran", serif; font-size: .5em; margin: 1.1em .4em 0 0; }
 .q-banner .qb-fact { position: absolute; top: 0; bottom: 0; width: 9%; margin-left: -4.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fffaf0; white-space: nowrap; }
 .q-banner .qb-order { left: 80%; } .q-banner .qb-count { left: 20%; }
 .q-banner .qb-fact small { font-family: "Mushaf Bold", "Amiri Quran", serif; font-size: .19em; }
 .q-banner .qb-fact b { font-family: "Cairo", sans-serif; font-size: .3em; margin-top: .25em; }
+
+/* under the tajweed colours the recited word is lit by a soft band behind it: its letters keep their colours
+   (the red copy drawn over a plain word would not sit exactly on a word made of coloured pieces) */
+.mushaf.tajweed-flow .mhl .hlw { color: transparent; -webkit-text-stroke: 0 transparent; text-indent: -9999px; overflow: hidden; background: rgba(196,18,26,.20); border-radius: 10px; box-shadow: 0 0 0 2px rgba(196,18,26,.20); }
