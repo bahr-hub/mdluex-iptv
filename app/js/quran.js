@@ -2066,9 +2066,11 @@ var Quran = (function () {
             tafsirPanel.appendChild(tafsirMore);
 
             // the colour guide on the page (Options turns it off)
+            // the colour guide speaks Arabic when the app does, and also when the tafsir beside it is Arabic
+            var guideAr = I18N.rtl || Quran.tafsirChoice(prefs).lang === "arabic";
             var tajweedLegend = h("section", {
               class: "qcf-tajweed-legend",
-              dir: I18N.rtl ? "rtl" : "ltr",
+              dir: guideAr ? "rtl" : "ltr",
             });
             var tajweedLegendHeader = h("div", {
               class: "qcf-tajweed-legend-header",
@@ -2076,11 +2078,11 @@ var Quran = (function () {
             tajweedLegendHeader.appendChild(
               h("h3", {
                 class: "qcf-tajweed-legend-title",
-                text: T("Tajweed colour guide"),
+                text: guideAr ? "دليل ألوان التجويد" : T("Tajweed colour guide"),
               })
             );
             tajweedLegend.appendChild(tajweedLegendHeader);
-            var tajweedLegendItems = (tajweedPage ? TAJWEED_PAGE_GUIDE : TAJWEED_FLOW_GUIDE).map(function (g) { return { color: g[0], label: I18N.rtl ? g[1] : g[2] }; });
+            var tajweedLegendItems = (tajweedPage ? TAJWEED_PAGE_GUIDE : TAJWEED_FLOW_GUIDE).map(function (g) { return { color: g[0], label: guideAr ? g[1] : g[2] }; });
             tajweedLegendItems.forEach(function (item) {
               var legendItem = h("div", {
                 class: "qcf-tajweed-legend-item",
@@ -3078,9 +3080,10 @@ var Quran = (function () {
   }
   function showGuide(pageColours) {
     var list = pageColours ? TAJWEED_PAGE_GUIDE : TAJWEED_FLOW_GUIDE;
-    readingWindow(T("Tajweed colour guide"), "", function () {
+    var ar = I18N.rtl || Quran.tafsirChoice().lang === "arabic";
+    readingWindow(ar ? "دليل ألوان التجويد" : T("Tajweed colour guide"), "", function () {
       return Promise.resolve(list.map(function (g) {
-        return { cls: "q-guide", node: h("span", {}, [h("i", { style: { backgroundColor: g[0] } }), h("span", { text: I18N.rtl ? g[1] : g[2] })]) };
+        return { cls: "q-guide", node: h("span", {}, [h("i", { style: { backgroundColor: g[0] } }), h("span", { text: ar ? g[1] : g[2] })]) };
       }));
     });
   }
