@@ -8,8 +8,24 @@
    built into the app, the Quran through Quran.com's public API). */
 var Keys = (function () {
   var URL = 'https://mdluex.github.io/iptv-keys/keys.json';
-  var LS = 'mdx-keys-v1', mem = null, job = null, lastTry = 0;
+  var LS = 'mdx-keys-v2', mem = null, job = null, lastTry = 0;
 
+  /* The page is published scrambled (opening the link shows nothing readable); this is the other half. */
+  var PHRASE = 'mdx-iptv/keys/v2:7f3c9a1e5b2d4860';
+  function unscramble(v) {
+    if (!v || v.v !== 2 || !v.d || !v.s) return v;   // (an older, plain file)
+    try {
+      var raw = atob(v.d), key = PHRASE + v.s, S = [], i, j = 0, t, out = '';
+      for (i = 0; i < 256; i++) S[i] = i;
+      for (i = 0; i < 256; i++) { j = (j + S[i] + key.charCodeAt(i % key.length)) & 255; t = S[i]; S[i] = S[j]; S[j] = t; }
+      i = j = 0;
+      for (var n = 0; n < 768 + raw.length; n++) {
+        i = (i + 1) & 255; j = (j + S[i]) & 255; t = S[i]; S[i] = S[j]; S[j] = t;
+        if (n >= 768) out += String.fromCharCode(raw.charCodeAt(n - 768) ^ S[(S[i] + S[j]) & 255]);
+      }
+      return JSON.parse(out);
+    } catch (e) { return null; }
+  }
   function saved() {
     if (mem) return mem;
     try { mem = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { mem = null; }
@@ -27,7 +43,7 @@ var Keys = (function () {
         res(saved());
       }
       var t = setTimeout(function () { try { x.abort(); } catch (e) {} end(null); }, 8000);
-      x.onload = function () { var v = null; try { if (x.status === 200) v = JSON.parse(x.responseText); } catch (e) {} end(v); };
+      x.onload = function () { var v = null; try { if (x.status === 200) v = unscramble(JSON.parse(x.responseText)); } catch (e) {} end(v); };
       x.onerror = function () { end(null); };
       try { x.open('GET', URL + '?t=' + Math.floor(Date.now() / 60000), true); x.send(); } catch (e) { end(null); }
     });
