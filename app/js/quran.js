@@ -1894,6 +1894,17 @@ var Quran = (function () {
           hlFront.appendChild(hlWord);
           var hlAyahEl = null,
             hlWordEl = null;
+          /* the tafsir is drawn as large as its frame allows: a short one in big letters, a long one smaller
+             (down to a size still read from the sofa; what is longer than that fades out, the whole text is in Options) */
+          function fitTafsir() {
+            if (!tafsirBody || !tafsirPanel || !tafsirPanel.isConnected) return;
+            var sizes = [34, 31, 28, 26, 24];
+            for (var i = 0; i < sizes.length; i++) {
+              tafsirBody.style.setProperty("font-size", sizes[i] + "px", "important");
+              var room = tafsirPanel.getBoundingClientRect(), box = tafsirBody.getBoundingClientRect();
+              if (box.bottom <= room.bottom - room.height * 0.04) break;
+            }
+          }
           function updateTafsir(verseNumber) {
             if (
               !tafsirPanel ||
@@ -1966,6 +1977,7 @@ var Quran = (function () {
                   : language === "arabic"
                     ? "لا يتوفر تفسير لهذه الآية."
                     : "No tafsir is available for this verse.";
+                fitTafsir();
               })
               .catch(function (error) {
                 if (requestId !== tafsirRequestId || curAyah !== verseNumber)
