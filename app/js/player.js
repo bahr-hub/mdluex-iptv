@@ -672,7 +672,7 @@ var Player = (function () {
      The helper (platforms/windows) plays a stream from a position with one audio track and, if chosen, writes the
      subtitles as text; a seek, another audio track or subtitles start it again from the current moment. */
   function hasPC() { return typeof MdxPC !== 'undefined'; }
-  var pc = { sid: 0, ss: 0, url: null, opts: {}, info: null, audio: 0, sub: -1, cues: [], next: 0, poll: null, ready: false, shown: '' };
+  var pc = { sid: 0, ss: 0, url: null, opts: {}, info: null, audio: 0, sub: -1, cues: [], next: 0, poll: null, ready: false, shown: '', dog: 0, direct: false, bad: 0 };
   function pcBase() { return 'http://127.0.0.1:' + MdxPC.port; }
   function pcGet(path, done) {
     var x = new XMLHttpRequest();
@@ -697,14 +697,15 @@ var Player = (function () {
   function pcStart(atMs) {
     var my = ++pc.sid;
     pc.ss = Math.max(0, (atMs || 0) / 1000); pc.ready = false; pc.cues = []; pc.next = 0; pc.shown = '';
-    clearInterval(pc.poll);
+    clearInterval(pc.poll); clearTimeout(pc.dog); pc.direct = false;
     video = document.getElementById('html5-player');
     video.style.display = 'block';
+    video.onloadedmetadata = null;
     video.onwaiting = function () { if (my === pc.sid) emit('buffering', true); };
     video.onplaying = function () {
       if (my !== pc.sid) return;
       emit('buffering', false);
-      if (!pc.ready) { pc.ready = true; emit('ready'); }
+      if (!pc.ready) { pc.ready = true; pc.bad = 0; clearTimeout(pc.dog); emit('ready'); }
     };
     video.ontimeupdate = function () {
       if (my !== pc.sid) return;
@@ -727,9 +728,25 @@ var Player = (function () {
       if (my !== pc.sid) return;
       // a live channel FFmpeg could not open: play it the way the Live TV preview does (the window's own HLS
       // player), which some servers accept when FFmpeg is turned away
-      if (pc.opts.live && !pc.ready && !pc.webTried && pcWebFallback(my)) return;
+      if (!pc.ready && !pc.webTried && pcWebFallback(my)) return;
       emit('error', (pc.info && pc.info.error) || T('Could not open the stream ({0})', 'FFmpeg'));
     };
+    /* On some PCs FFmpeg never gets through (a firewall or antivirus holds it, while the window's own connection
+       is free): the picture then loaded for ever although the small Live TV preview played. So it is watched: if
+       FFmpeg has not even read the stream after a while, or has given up, the window plays the address itself, the
+       way the preview does. While FFmpeg is reading the stream (only slow to start), it is left to work. A PC where
+       this happened twice in a row is given much less time the next time. */
+    var waits = 0;
+    (function watch(ms) {
+      pc.dog = setTimeout(function () {
+        if (my !== pc.sid || pc.ready || pc.webTried) return;
+        var i = pc.info; waits++;
+        if (i && i.probed && !i.exited && waits < 8) { watch(5000); return; }
+        if (pcWebFallback(my)) return;
+        if ((i && i.exited) || waits >= 9) emit('error', (i && i.error) || T('Could not open the stream. If it happens with every video, allow FFmpeg (ffmpeg.exe, beside the app) in the firewall or antivirus of this PC.'));
+        else watch(5000);
+      }, ms);
+    })(pc.bad >= 2 ? 4000 : pc.opts.live ? 10000 : 15000);
     emit('buffering', true);
     video.src = pcBase() + '/play?id=' + my + '&u=' + encodeURIComponent(pc.url) + '&ss=' + pc.ss.toFixed(2) + '&a=' + pc.audio +
       '&s=' + pc.sub + (pc.opts.live ? '&live=1' : '') + (canHevc() ? '&hevc=1' : '');
@@ -752,14 +769,21 @@ var Player = (function () {
     return /\/live\/[^\/?#]+\/[^\/?#]+\/\d+\.ts(\?|$)/.test(url) ? url.replace(/\.ts(\?|$)/, '.m3u8$1') : null;
   }
   function pcWebFallback(my) {
-    var hls = pcHlsOf(pc.url), v = document.getElementById('html5-player');
-    if (!hls || !v.canPlayType || !v.canPlayType('application/vnd.apple.mpegurl')) return false;
-    pc.webTried = true;
+    // a live channel as HLS (what the preview plays); a movie or an episode by its own address
+    // (a movie only in a format the window plays: MP4, M4V, MOV, WebM. An MKV or AVI needs FFmpeg.)
+    var direct = pc.opts.live ? pcHlsOf(pc.url) : (/\.(mp4|m4v|mov|webm)(\?|#|$)/i.test(pc.url) ? pc.url : null), v = document.getElementById('html5-player');
+    if (!direct) return false;
+    var at = pc.opts.live ? 0 : Math.round(pc.ss * 1000);
+    pc.webTried = true; pc.direct = true; pc.bad++;
+    clearTimeout(pc.dog);
     pcGet('/stop', function () {});
     clearInterval(pc.poll);
     pc.ss = 0;
-    H5.open(hls, 0, pc.opts);
-    v.onerror = function () { if (my === pc.sid) emit('error', T('Could not open the stream ({0})', 'FFmpeg')); };
+    H5.open(direct, at, pc.opts);
+    v.onerror = function () {
+      if (my !== pc.sid) return;
+      emit('error', T('Could not open the stream. If it happens with every video, allow FFmpeg (ffmpeg.exe, beside the app) in the firewall or antivirus of this PC.'));
+    };
     return true;
   }
   var PC = {
@@ -770,11 +794,18 @@ var Player = (function () {
     paused: function () { return video && video.paused; },
     play: function () { if (video) { var p = video.play(); if (p && p.catch) p.catch(function () {}); } },
     pause: function () { if (video) video.pause(); },
-    seek: function (ms) { if (!pc.opts.live) pcStart(Math.max(0, Math.min(ms, (PC.duration() || Infinity) - 3000))); },
+    seek: function (ms) {
+      if (pc.opts.live) return;
+      if (pc.direct) { if (video) video.currentTime = Math.max(0, ms / 1000); return; }   // played by the window itself
+      pcStart(Math.max(0, Math.min(ms, (PC.duration() || Infinity) - 3000)));
+    },
     time: function () { return video ? (pc.ss + (video.currentTime || 0)) * 1000 : 0; },
-    duration: function () { return pc.info && pc.info.duration ? pc.info.duration * 1000 : 0; },
+    duration: function () {
+      if (pc.direct) return video && isFinite(video.duration) ? video.duration * 1000 : 0;
+      return pc.info && pc.info.duration ? pc.info.duration * 1000 : 0;
+    },
     stop: function () {
-      pc.sid++; clearInterval(pc.poll);
+      pc.sid++; clearInterval(pc.poll); clearTimeout(pc.dog);
       if (video) { video.pause(); video.removeAttribute('src'); video.load(); video.style.display = 'none'; }
       pcGet('/stop', function () {});
     },
